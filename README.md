@@ -41,6 +41,7 @@ Largest ocean	Pacific Ocean
 - **Card numbers:** Optionally print the deck-wide card number on both sides.
 - **Front / back labels:** Off by default. Enable the toggle to print `FRONT` or `BACK` on each card.
 - **Cutting guides:** Show solid card borders and dashed borders around unused slots.
+- **Full-page preview:** Below the print controls, view a scaled A4 sheet. Switch between its front and mirrored back, or select another sheet in a multi-sheet deck.
 
 The editor, deck details, and settings are saved in browser local storage. **Reset** restores the print styling without deleting cards. **Clear** removes the cards after confirmation.
 
@@ -60,8 +61,8 @@ Only the positions are mirrored; the text itself remains readable. The same rule
 
 ## Print correctly
 
-1. Check the live preview and print summary.
-2. Select **Create printable PDF**, then **Download PDF**. Editing after export disables Download until a fresh PDF is created.
+1. Check the card preview, full-page preview, and print summary.
+2. The PDF is rebuilt automatically after every content or style edit. Select **Download PDF** to save the latest version.
 3. Print double-sided with **Flip on long edge** / **long-edge binding**.
 4. Use **Actual size / 100%**, not “Fit to page,” to preserve alignment.
 5. Cut along the guides. Blank slots on an incomplete sheet are intentional.

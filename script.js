@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "flashcard-studio-v2";
 const PREVIEW_LIMIT = 60;
-const DEFAULT_INPUT = ``;
+const DEFAULT_INPUT = '';
 
 const DEFAULT_SETTINGS = Object.freeze({
   cardsPerPage: 8,
@@ -45,9 +45,13 @@ const THEMES = Object.freeze({
 let selectedTheme = DEFAULT_SETTINGS.theme;
 let currentDoc = null;
 let pdfDirty = false;
+let previewSide = "front";
+let previewSheetIndex = 0;
 
 const byId = (id) => document.getElementById(id);
 const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
+const millimetersToCqw = (millimeters) => (millimeters * 100) / 210;
+const pointsToCqw = (points) => (points * 0.352778 * 100) / 210;
 
 function loadSavedState() {
   try {
@@ -145,6 +149,19 @@ function invalidatePDF() {
   } else {
     setStatus("");
   }
+}
+
+function updatePDF() {
+  const { cards } = window.FlashcardUtils.parseDeck(byId("input").value);
+
+  if (!cards.length) {
+    currentDoc = null;
+    byId("download-btn").disabled = true;
+    setStatus("");
+    return;
+  }
+
+  createPDF();
 }
 
 function paintRange(slider) {
@@ -312,13 +329,139 @@ function renderPreview(cards) {
   }
 }
 
+function fitPagePreviewText(body, preferredSize) {
+  let size = preferredSize;
+  body.style.fontSize = `${size}px`;
+  body.style.fontSize = `${size}cqw`;
+  while (body.scrollHeight > body.clientHeight + 0.5 && size > 0.4) {
+    size = Math.max(0.4, size - 0.05);
+    body.style.fontSize = `${size}cqw`;
+  }
+}
+
+function renderPagePreview(cards) {
+  const canvas = byId("page-preview-canvas");
+  const sheetSelect = byId("preview-sheet");
+  const settings = getSettings();
+  const summary = window.FlashcardUtils.getPrintSummary(cards.length, settings.cardsPerPage);
+  const hasCards = cards.length > 0;
+
+  previewSheetIndex = clamp(0, previewSheetIndex, Math.max(0, summary.sheets - 1));
+  byId("preview-front").setAttribute("aria-pressed", String(previewSide === "front"));
+  byId("preview-back").setAttribute("aria-pressed", String(previewSide === "back"));
+  byId("preview-front").disabled = !hasCards;
+  byId("preview-back").disabled = !hasCards;
+  sheetSelect.disabled = !hasCards;
+
+  if (sheetSelect.options.length !== summary.sheets) {
+    sheetSelect.replaceChildren();
+    for (let index = 0; index < summary.sheets; index += 1) {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `Sheet ${index + 1} of ${summary.sheets}`;
+      sheetSelect.append(option);
+    }
+  }
+  sheetSelect.value = hasCards ? String(previewSheetIndex) : "";
+
+  canvas.replaceChildren();
+  canvas.classList.toggle("is-empty", !hasCards);
+
+  if (!hasCards) {
+    byId("preview-page-info").textContent = "No PDF pages";
+    canvas.append(makeElement("div", "page-preview-empty", "Add cards to see a full A4 page."));
+    canvas.setAttribute("aria-label", "Empty A4 page preview");
+    return;
+  }
+
+  const pdfPage = previewSheetIndex * 2 + (previewSide === "back" ? 2 : 1);
+  byId("preview-page-info").textContent = `PDF page ${pdfPage} of ${summary.pages}`;
+  canvas.setAttribute("aria-label", `A4 ${previewSide} page preview for sheet ${previewSheetIndex + 1}`);
+
+  const frontSlots = window.FlashcardUtils.createPageSlots(cards, previewSheetIndex, settings.cardsPerPage);
+  const slots = previewSide === "back" ? window.FlashcardUtils.mirrorSlots(frontSlots, 2) : frontSlots;
+  const positions = getPageGeometry(settings.cardsPerPage);
+  const theme = THEMES[settings.theme];
+  const fragment = document.createDocumentFragment();
+  const label = byId("deck-label").value.trim();
+  const fontFamilies = {
+    helvetica: "Helvetica, Arial, sans-serif",
+    times: '"Times New Roman", Times, serif',
+    courier: '"Courier New", Courier, monospace',
+  };
+
+  slots.forEach((slot, index) => {
+    const position = positions[index];
+    const cell = makeElement("div", `page-preview-card${slot ? "" : " is-blank"}`);
+    Object.assign(cell.style, {
+      left: `${(position.x / 210) * 100}%`,
+      top: `${(position.y / 297) * 100}%`,
+      width: `${(position.width / 210) * 100}%`,
+      height: `${(position.height / 297) * 100}%`,
+      borderWidth: `max(0.35px, ${millimetersToCqw(0.2)}cqw)`,
+    });
+
+    if (!settings.cutGuides) cell.style.border = "none";
+    if (!slot) {
+      fragment.append(cell);
+      return;
+    }
+
+    const horizontalPadding = Math.min(5, position.width * 0.08);
+    cell.style.padding = `${millimetersToCqw(4)}cqw ${millimetersToCqw(horizontalPadding)}cqw ${millimetersToCqw(2.5)}cqw`;
+    cell.style.background = theme.background;
+    cell.style.borderColor = theme.guide;
+    cell.style.color = theme.ink;
+
+    const header = makeElement("div", "page-card-header");
+    const labelSize = pointsToCqw(clamp(6, position.height * 0.16, 9));
+    header.style.fontSize = `${labelSize}cqw`;
+
+    const deckLabel = makeElement("span", "page-card-deck", label);
+    deckLabel.style.color = settings.accent;
+    const number = makeElement(
+      "span",
+      "page-card-number",
+      settings.showNumbers ? `#${slot.number}` : "",
+    );
+    number.style.color = theme.muted;
+    header.append(deckLabel, number);
+
+    const body = makeElement("div", "page-card-body", slot.card[previewSide]);
+    body.style.fontFamily = fontFamilies[settings.fontFamily];
+    body.dataset.preferredSize = String(pointsToCqw(settings.textSize));
+
+    cell.append(header, body);
+    if (settings.showSideLabels) {
+      const sideLabel = makeElement("div", "page-card-side", previewSide.toUpperCase());
+      sideLabel.style.fontSize = `${pointsToCqw(clamp(5, position.height * 0.1, 7))}cqw`;
+      sideLabel.style.color = theme.muted;
+      cell.append(sideLabel);
+    }
+
+    fragment.append(cell);
+  });
+
+  canvas.append(fragment);
+  canvas.querySelectorAll(".page-card-body").forEach((body) => {
+    fitPagePreviewText(body, Number(body.dataset.preferredSize));
+  });
+}
+
+function refreshPagePreview() {
+  const { cards } = window.FlashcardUtils.parseDeck(byId("input").value);
+  renderPagePreview(cards);
+}
+
 function updateWorkspace() {
   const { cards, skippedLines } = window.FlashcardUtils.parseDeck(byId("input").value);
   updateRange();
   updateThemeControls();
   updateSummary(cards, skippedLines);
   renderPreview(cards);
+  renderPagePreview(cards);
   saveWorkspace();
+  updatePDF();
 }
 
 function handleWorkspaceEdit() {
@@ -511,6 +654,8 @@ function addFlashcardPage(doc, slots, side, settings) {
 function createPDF() {
   const { cards } = window.FlashcardUtils.parseDeck(byId("input").value);
   if (!cards.length) {
+    currentDoc = null;
+    byId("download-btn").disabled = true;
     setStatus("Add at least one complete front/back pair first.", "error");
     byId("input").focus();
     return;
@@ -565,10 +710,8 @@ function createPDF() {
 }
 
 function downloadPDF() {
-  if (!currentDoc) {
-    setStatus("Create a fresh PDF before downloading.", "warning");
-    return;
-  }
+  if (!currentDoc) createPDF();
+  if (!currentDoc) return;
 
   const filename = window.FlashcardUtils.sanitizeFilename(byId("pdf-filename").value);
   currentDoc.save(`${filename}.pdf`);
@@ -597,7 +740,19 @@ function bindEvents() {
     });
   });
 
-  byId("create-btn").addEventListener("click", createPDF);
+  byId("preview-front").addEventListener("click", () => {
+    previewSide = "front";
+    refreshPagePreview();
+  });
+  byId("preview-back").addEventListener("click", () => {
+    previewSide = "back";
+    refreshPagePreview();
+  });
+  byId("preview-sheet").addEventListener("change", (event) => {
+    previewSheetIndex = Number.parseInt(event.target.value, 10) || 0;
+    refreshPagePreview();
+  });
+
   byId("download-btn").addEventListener("click", downloadPDF);
   byId("load-sample").addEventListener("click", loadSample);
   byId("clear-all").addEventListener("click", clearAll);
@@ -608,7 +763,7 @@ function bindEvents() {
 function init() {
   if (!window.FlashcardUtils) {
     setStatus("The card utilities did not load. Reload the page to try again.", "error");
-    byId("create-btn").disabled = true;
+    byId("download-btn").disabled = true;
     return;
   }
 

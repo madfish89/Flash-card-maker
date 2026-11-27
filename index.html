@@ -134,11 +134,30 @@
           </label>
         </div>
 
+        <section class="page-preview" aria-labelledby="page-preview-title">
+          <div class="page-preview-header">
+            <div>
+              <p class="section-kicker">PRINT PREVIEW</p>
+              <h3 id="page-preview-title">Full page</h3>
+            </div>
+            <div class="page-side-tabs" role="group" aria-label="Preview page side">
+              <button id="preview-front" type="button" aria-pressed="true">Front</button>
+              <button id="preview-back" type="button" aria-pressed="false">Back</button>
+            </div>
+          </div>
+          <div class="page-preview-meta">
+            <label for="preview-sheet">Sheet</label>
+            <select id="preview-sheet" aria-label="Sheet to preview"></select>
+            <span id="preview-page-info">PDF page 1</span>
+          </div>
+          <div class="paper-preview-frame">
+            <div id="page-preview-canvas" class="page-preview-canvas"></div>
+          </div>
+          <p class="page-preview-note">Scaled A4 · Front and back use the same print layout</p>
+        </section>
+
         <div class="export-actions">
-          <button id="create-btn" class="button button-primary" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6"/></svg>
-            Create PDF
-          </button>
+          <p class="auto-pdf-note">Your PDF updates automatically as you edit.</p>
           <button id="download-btn" class="button button-secondary" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>
             Download PDF
