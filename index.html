@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Create customizable, double-sided printable flashcards with labels and reliable odd-card alignment.">
   <meta name="theme-color" content="#f4f4ef">
-  <title>Flashcard Studio — Printable PDF Maker</title>
+  <title>PDF Maker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
@@ -18,15 +18,12 @@
       <span class="brand-mark" aria-hidden="true">F<span>/</span></span>
       <span>Flashcard <strong>Studio</strong></span>
     </a>
-    <span class="save-state" id="save-state"><span class="save-dot" aria-hidden="true"></span>Saved in this browser</span>
   </header>
 
   <main class="app-shell">
     <section class="hero" aria-labelledby="page-title">
       <div>
         <p class="eyebrow">TYPE · STYLE · PRINT</p>
-        <h1 id="page-title">Flashcards that look<br><span>good on paper.</span></h1>
-        <p class="hero-copy">Turn a simple list into a labeled, print-ready deck. Your fronts and backs stay aligned—even when the last sheet has an odd card.</p>
       </div>
       <div class="hero-stamp" aria-label="A4, double-sided, print ready">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>
@@ -37,9 +34,7 @@
     <div class="workspace">
       <section class="panel editor-panel" aria-labelledby="editor-title">
         <div class="section-heading">
-          <span class="step-number">01</span>
           <div>
-            <p class="section-kicker">BUILD YOUR DECK</p>
             <h2 id="editor-title">Your cards</h2>
           </div>
           <div class="heading-actions">
@@ -54,7 +49,7 @@
         </div>
 
         <label class="sr-only" for="input">Flashcard fronts and backs</label>
-        <textarea id="input" class="card-input" rows="12" spellcheck="false" placeholder="Photosynthesis, Plants turn light into food&#10;6 × 7  42&#10;Largest ocean	Pacific Ocean"></textarea>
+        <textarea id="input" class="card-input" rows="12" spellcheck="false" placeholder="6 x 7, 42&#10;6 x 7  42&#10;6 x 7  42&#10"></textarea>
         <div class="input-meta">
           <span id="parse-feedback">Each line becomes one card.</span>
           <strong id="card-count-inline">0 cards</strong>
@@ -63,7 +58,7 @@
         <div class="deck-fields">
           <div class="field">
             <label for="deck-label">Deck label <span>printed on every side</span></label>
-            <input id="deck-label" type="text" maxlength="60" value="Study deck" placeholder="e.g. Biology · Unit 1">
+            <input id="deck-label" type="text" maxlength="60" value="Study deck" placeholder="">
           </div>
           <div class="field">
             <label for="pdf-filename">PDF filename <span>.pdf is added for you</span></label>
@@ -74,9 +69,7 @@
 
       <aside class="panel settings-panel" aria-labelledby="settings-title">
         <div class="section-heading compact-heading">
-          <span class="step-number">02</span>
           <div>
-            <p class="section-kicker">MAKE IT YOURS</p>
             <h2 id="settings-title">Print style</h2>
           </div>
           <button class="text-button reset-button" id="reset-style" type="button">Reset</button>
@@ -95,7 +88,7 @@
           <legend>Card theme</legend>
           <div class="theme-grid" id="theme-options">
             <button class="theme-option" type="button" data-theme="paper" aria-pressed="true">
-              <span class="theme-swatch swatch-paper" aria-hidden="true"><i></i><b></b></span>Paper
+              <span class="theme-swatch swatch-paper" aria-hidden="true"><i></i><b></b></span><p style="color: black;">Paper</p>
             </button>
             <button class="theme-option" type="button" data-theme="midnight" aria-pressed="false">
               <span class="theme-swatch swatch-midnight" aria-hidden="true"><i></i><b></b></span>Midnight
@@ -169,9 +162,7 @@
     <section class="preview-section" aria-labelledby="preview-title">
       <div class="preview-heading">
         <div class="section-heading">
-          <span class="step-number">03</span>
           <div>
-            <p class="section-kicker">CHECK YOUR WORK</p>
             <h2 id="preview-title">Flip through your deck</h2>
           </div>
         </div>
@@ -187,19 +178,6 @@
 
       <div id="preview-grid" class="preview-grid"></div>
     </section>
-
-    <details class="print-help">
-      <summary>
-        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>How to print double-sided</span>
-        <span class="summary-action">Open guide</span>
-      </summary>
-      <div class="print-help-content">
-        <div><span>1</span><p><strong>Create and download</strong> your PDF after checking the preview.</p></div>
-        <div><span>2</span><p>Choose <strong>Print on both sides</strong> and <strong>Flip on long edge</strong>.</p></div>
-        <div><span>3</span><p>Use <strong>Actual size / 100%</strong>, not “Fit to page,” then cut along the guides.</p></div>
-        <p class="help-footnote">Fronts are on odd PDF pages and backs on even pages. On each back page, every row is reversed so it lines up after duplex printing. Blank slots are intentional.</p>
-      </div>
-    </details>
   </main>
 
   <footer class="site-footer">Made for studying, not wrestling with printer settings.</footer>
