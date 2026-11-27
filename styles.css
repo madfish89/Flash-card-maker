@@ -9,8 +9,8 @@
   --accent: #6c5ce7;
   --accent-soft: color-mix(in srgb, var(--accent) 9%, white);
   --danger: #b84942;
-  --display: "Space Grotesk", "Avenir Next", sans-serif;
-  --body: "DM Sans", "Avenir Next", sans-serif;
+  --display: "Avenir Next", "Helvetica Neue", sans-serif;
+  --body: "Avenir Next", "Helvetica Neue", sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   color-scheme: light;
 }
@@ -43,7 +43,6 @@ textarea {
 
 button,
 select,
-input[type="color"],
 input[type="range"] {
   cursor: pointer;
 }
@@ -385,8 +384,7 @@ svg {
 }
 
 .field > label,
-.setting-label label,
-.theme-fieldset legend {
+.setting-label label {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -493,110 +491,6 @@ svg {
   justify-content: space-between;
   color: var(--muted);
   font-size: 9px;
-}
-
-.theme-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-}
-
-.theme-option {
-  display: grid;
-  gap: 6px;
-  justify-items: center;
-  padding: 7px 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 600;
-  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-.theme-option:hover {
-  transform: translateY(-2px);
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
-
-.theme-option[aria-pressed="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.theme-swatch {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 33px;
-  overflow: hidden;
-  border: 1px solid rgb(0 0 0 / 8%);
-  border-radius: 6px;
-}
-
-.theme-swatch::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--accent);
-}
-
-.theme-swatch i,
-.theme-swatch b {
-  position: absolute;
-  left: 10px;
-  right: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.32;
-}
-
-.theme-swatch i { top: 11px; }
-.theme-swatch b { top: 19px; right: 15px; }
-.swatch-paper { background: #fffefb; color: #18221c; }
-.swatch-midnight { background: #18263d; color: #f7f8fc; }
-.swatch-botanical { background: #eaf4e9; color: #24422e; }
-.swatch-candy { background: #fff0f5; color: #55233a; }
-
-.split-settings {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 22px;
-}
-
-.color-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 43px;
-  padding: 5px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: #fff;
-}
-
-.color-input-wrap input {
-  width: 29px;
-  height: 29px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-}
-
-.color-input-wrap input::-webkit-color-swatch-wrapper { padding: 0; }
-.color-input-wrap input::-webkit-color-swatch { border: 0; border-radius: 6px; }
-.color-input-wrap span {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 10px;
 }
 
 .toggle-list {
@@ -848,20 +742,12 @@ svg {
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
   padding: 21px;
-  border: 1px solid color-mix(in srgb, var(--card-accent) 20%, var(--line));
+  border: 1px solid #000;
   border-radius: 17px;
   backface-visibility: hidden;
   background: var(--card-bg);
   box-shadow: 0 12px 30px rgb(27 35 30 / 8%);
   color: var(--card-ink);
-}
-
-.card-face::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 5px;
-  background: var(--card-accent);
 }
 
 .card-back {
@@ -882,7 +768,7 @@ svg {
 
 .card-label {
   overflow: hidden;
-  color: var(--card-accent);
+  color: #000;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -910,15 +796,10 @@ svg {
 }
 
 .card-bottomline {
-  font-size: 8px;
-  letter-spacing: 0.12em;
-}
-
-.card-side-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--card-accent);
+  justify-content: flex-start;
+  font-size: 6px;
+  letter-spacing: 0.08em;
+  line-height: 1;
 }
 
 .empty-preview {
@@ -1065,10 +946,6 @@ svg {
     margin-top: 18px;
   }
 
-  .split-settings {
-    margin-top: 18px;
-  }
-
   .toggle-list {
     margin-top: 16px;
   }
@@ -1108,7 +985,6 @@ svg {
   background: var(--surface-soft);
 }
 
-.theme-option,
 .range-labels,
 .toggle-row small,
 .status {
@@ -1125,7 +1001,6 @@ svg {
   }
 
   .settings-panel .setting-block,
-  .settings-panel .split-settings,
   .settings-panel .toggle-list,
   .settings-panel .odd-card-note,
   .settings-panel .export-actions {
@@ -1182,8 +1057,7 @@ svg {
     gap: 10px;
   }
 
-  .deck-fields,
-  .split-settings {
+  .deck-fields {
     grid-template-columns: 1fr;
   }
 

@@ -10,42 +10,20 @@ H2O  Water
 
 const DEFAULT_SETTINGS = Object.freeze({
   cardsPerPage: 8,
-  theme: "paper",
-  accent: "#6c5ce7",
   fontFamily: "helvetica",
   textSize: 24,
   showNumbers: true,
+  showSideLabels: true,
   cutGuides: true,
 });
 
-const THEMES = Object.freeze({
-  paper: {
-    background: "#fffefb",
-    ink: "#18221c",
-    muted: "#69726b",
-    guide: "#b9beb7",
-  },
-  midnight: {
-    background: "#18263d",
-    ink: "#f7f8fc",
-    muted: "#bdc7d9",
-    guide: "#71809a",
-  },
-  botanical: {
-    background: "#eaf4e9",
-    ink: "#24422e",
-    muted: "#65796a",
-    guide: "#9fb2a2",
-  },
-  candy: {
-    background: "#fff0f5",
-    ink: "#55233a",
-    muted: "#936d7c",
-    guide: "#d5adb9",
-  },
+const CARD_STYLE = Object.freeze({
+  background: "#ffffff",
+  ink: "#000000",
+  muted: "#000000",
+  guide: "#000000",
 });
 
-let selectedTheme = DEFAULT_SETTINGS.theme;
 let currentDoc = null;
 let pdfDirty = false;
 
@@ -75,10 +53,6 @@ function restoreWorkspace() {
       ? String(savedCapacity)
       : String(DEFAULT_SETTINGS.cardsPerPage);
 
-  selectedTheme = Object.hasOwn(THEMES, settings.theme) ? settings.theme : DEFAULT_SETTINGS.theme;
-  byId("accent-color").value = /^#[0-9a-f]{6}$/i.test(settings.accent)
-    ? settings.accent
-    : DEFAULT_SETTINGS.accent;
   byId("font-family").value = ["helvetica", "times", "courier"].includes(settings.fontFamily)
     ? settings.fontFamily
     : DEFAULT_SETTINGS.fontFamily;
@@ -91,6 +65,9 @@ function restoreWorkspace() {
   byId("show-numbers").checked = typeof settings.showNumbers === "boolean"
     ? settings.showNumbers
     : DEFAULT_SETTINGS.showNumbers;
+  byId("show-side-labels").checked = typeof settings.showSideLabels === "boolean"
+    ? settings.showSideLabels
+    : DEFAULT_SETTINGS.showSideLabels;
   byId("cut-guides").checked = typeof settings.cutGuides === "boolean"
     ? settings.cutGuides
     : DEFAULT_SETTINGS.cutGuides;
@@ -99,11 +76,10 @@ function restoreWorkspace() {
 function getSettings() {
   return {
     cardsPerPage: Number.parseInt(byId("cards-per-page").value, 10),
-    theme: selectedTheme,
-    accent: byId("accent-color").value,
     fontFamily: byId("font-family").value,
     textSize: Number.parseInt(byId("text-size").value, 10),
     showNumbers: byId("show-numbers").checked,
+    showSideLabels: byId("show-side-labels").checked,
     cutGuides: byId("cut-guides").checked,
   };
 }
@@ -120,9 +96,11 @@ function saveWorkspace() {
         settings: getSettings(),
       }),
     );
-    saveState.innerHTML = '<span class="save-dot" aria-hidden="true"></span>Saved in this browser';
+    if (saveState) {
+      saveState.innerHTML = '<span class="save-dot" aria-hidden="true"></span>Saved in this browser';
+    }
   } catch (_error) {
-    saveState.textContent = "Local save unavailable";
+    if (saveState) saveState.textContent = "Local save unavailable";
   }
 }
 
@@ -164,15 +142,6 @@ function updateRange() {
   byId("card-dimensions").textContent = `${Math.round(card.width)} × ${Math.round(card.height)} mm`;
 }
 
-function updateThemeControls() {
-  document.documentElement.style.setProperty("--accent", getSettings().accent);
-  byId("accent-value").textContent = getSettings().accent.toUpperCase();
-
-  document.querySelectorAll(".theme-option").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.theme === selectedTheme));
-  });
-}
-
 function updateSummary(cards, skippedLines) {
   const settings = getSettings();
   const summary = window.FlashcardUtils.getPrintSummary(cards.length, settings.cardsPerPage);
@@ -206,12 +175,11 @@ function makeElement(tag, className, text) {
 }
 
 function createCardFace(side, text, number, settings) {
-  const theme = THEMES[settings.theme];
+  const theme = CARD_STYLE;
   const face = makeElement("span", `card-face card-${side}`);
   face.style.setProperty("--card-bg", theme.background);
   face.style.setProperty("--card-ink", theme.ink);
   face.style.setProperty("--card-muted", theme.muted);
-  face.style.setProperty("--card-accent", settings.accent);
 
   const topLine = makeElement("span", "card-topline");
   const label = byId("deck-label").value.trim();
@@ -224,10 +192,9 @@ function createCardFace(side, text, number, settings) {
   body.style.fontSize = `${settings.textSize}px`;
 
   const bottomLine = makeElement("span", "card-bottomline");
-  bottomLine.append(
-    makeElement("span", "", side.toUpperCase()),
-    makeElement("span", "card-side-dot"),
-  );
+  if (settings.showSideLabels) {
+    bottomLine.append(makeElement("span", "card-side-label", side.toUpperCase()));
+  }
 
   face.append(topLine, body, bottomLine);
   return face;
@@ -313,7 +280,6 @@ function renderPreview(cards) {
 function updateWorkspace() {
   const { cards, skippedLines } = window.FlashcardUtils.parseDeck(byId("input").value);
   updateRange();
-  updateThemeControls();
   updateSummary(cards, skippedLines);
   renderPreview(cards);
   saveWorkspace();
@@ -345,21 +311,13 @@ function clearAll() {
 }
 
 function resetStyle() {
-  selectedTheme = DEFAULT_SETTINGS.theme;
   byId("cards-per-page").value = String(DEFAULT_SETTINGS.cardsPerPage);
-  byId("accent-color").value = DEFAULT_SETTINGS.accent;
   byId("font-family").value = DEFAULT_SETTINGS.fontFamily;
   byId("text-size").value = String(DEFAULT_SETTINGS.textSize);
   byId("show-numbers").checked = DEFAULT_SETTINGS.showNumbers;
+  byId("show-side-labels").checked = DEFAULT_SETTINGS.showSideLabels;
   byId("cut-guides").checked = DEFAULT_SETTINGS.cutGuides;
   handleWorkspaceEdit();
-}
-
-function hexToRgb(hex) {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!match) return [0, 0, 0];
-  const value = Number.parseInt(match[1], 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
 function fitSingleLine(doc, text, maxWidth) {
@@ -402,14 +360,12 @@ function fitCardText(doc, text, maxWidth, availableHeight, preferredSize) {
 
 function drawCard(doc, slot, position, side, settings) {
   const { x, y, width, height } = position;
-  const theme = THEMES[settings.theme];
-  const accent = hexToRgb(settings.accent);
 
-  doc.setFillColor(...hexToRgb(slot ? theme.background : "#ffffff"));
+  doc.setFillColor(255);
 
   if (slot || settings.cutGuides) {
     if (settings.cutGuides) {
-      doc.setDrawColor(...hexToRgb(slot ? theme.guide : "#c5c9c3"));
+      doc.setDrawColor(0);
       doc.setLineWidth(0.2);
       if (!slot && typeof doc.setLineDashPattern === "function") {
         doc.setLineDashPattern([1.5, 1.5], 0);
@@ -423,14 +379,11 @@ function drawCard(doc, slot, position, side, settings) {
 
   if (!slot) return false;
 
-  doc.setFillColor(...accent);
-  doc.rect(x, y, width, 1.4, "F");
-
   const horizontalPadding = Math.min(5, width * 0.08);
   const labelFontSize = clamp(6, height * 0.16, 9);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(labelFontSize);
-  doc.setTextColor(...accent);
+  doc.setTextColor(0);
 
   const label = byId("deck-label").value.trim();
   const numberText = settings.showNumbers ? `#${slot.number}` : "";
@@ -441,7 +394,6 @@ function drawCard(doc, slot, position, side, settings) {
   }
 
   if (numberText) {
-    doc.setTextColor(...hexToRgb(theme.muted));
     doc.text(numberText, x + width - horizontalPadding, y + 6, { align: "right" });
   }
 
@@ -459,7 +411,7 @@ function drawCard(doc, slot, position, side, settings) {
 
   doc.setFont(settings.fontFamily, "bold");
   doc.setFontSize(fitted.fontSize);
-  doc.setTextColor(...hexToRgb(theme.ink));
+  doc.setTextColor(0);
   const totalHeight = fitted.lines.length * fitted.lineHeight;
   const firstBaseline = y + bodyTop + Math.max(0, (availableHeight - totalHeight) / 2) + fitted.fontSize * 0.352778;
 
@@ -467,12 +419,12 @@ function drawCard(doc, slot, position, side, settings) {
     doc.text(line, x + width / 2, firstBaseline + index * fitted.lineHeight, { align: "center" });
   });
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(clamp(5, height * 0.1, 7));
-  doc.setTextColor(...hexToRgb(theme.muted));
-  doc.text(side.toUpperCase(), x + horizontalPadding, y + height - 2.5);
-  doc.setFillColor(...accent);
-  doc.circle(x + width - horizontalPadding, y + height - 3.1, 0.65, "F");
+  if (settings.showSideLabels) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(5);
+    doc.setTextColor(0);
+    doc.text(side.toUpperCase(), x + horizontalPadding, y + height - 2.5);
+  }
 
   return fitted.shortened;
 }
@@ -583,18 +535,11 @@ function flipAllCards() {
 }
 
 function bindEvents() {
-  ["input", "deck-label", "pdf-filename", "cards-per-page", "accent-color", "text-size"].forEach((id) => {
+  ["input", "deck-label", "pdf-filename", "cards-per-page", "text-size"].forEach((id) => {
     byId(id).addEventListener("input", handleWorkspaceEdit);
   });
-  ["font-family", "show-numbers", "cut-guides"].forEach((id) => {
+  ["font-family", "show-numbers", "show-side-labels", "cut-guides"].forEach((id) => {
     byId(id).addEventListener("change", handleWorkspaceEdit);
-  });
-
-  document.querySelectorAll(".theme-option").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedTheme = button.dataset.theme;
-      handleWorkspaceEdit();
-    });
   });
 
   byId("create-btn").addEventListener("click", createPDF);

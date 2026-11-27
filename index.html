@@ -3,22 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Create customizable, double-sided printable flashcards with labels and reliable odd-card alignment.">
-  <meta name="theme-color" content="#f4f4ef">
   <title>PDF Maker</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="./" aria-label="Flashcard Studio home">
-      <span class="brand-mark" aria-hidden="true">F<span>/</span></span>
-      <span>Flashcard <strong>Studio</strong></span>
-    </a>
-  </header>
 
   <main class="app-shell">
     <section class="hero" aria-labelledby="page-title">
@@ -84,40 +73,13 @@
           <div class="range-labels"><span>Larger cards · 4</span><span>Smaller cards · 20</span></div>
         </div>
 
-        <fieldset class="setting-block theme-fieldset">
-          <legend>Card theme</legend>
-          <div class="theme-grid" id="theme-options">
-            <button class="theme-option" type="button" data-theme="paper" aria-pressed="true">
-              <span class="theme-swatch swatch-paper" aria-hidden="true"><i></i><b></b></span><p style="color: black;">Paper</p>
-            </button>
-            <button class="theme-option" type="button" data-theme="midnight" aria-pressed="false">
-              <span class="theme-swatch swatch-midnight" aria-hidden="true"><i></i><b></b></span>Midnight
-            </button>
-            <button class="theme-option" type="button" data-theme="botanical" aria-pressed="false">
-              <span class="theme-swatch swatch-botanical" aria-hidden="true"><i></i><b></b></span>Botanical
-            </button>
-            <button class="theme-option" type="button" data-theme="candy" aria-pressed="false">
-              <span class="theme-swatch swatch-candy" aria-hidden="true"><i></i><b></b></span>Candy
-            </button>
-          </div>
-        </fieldset>
-
-        <div class="setting-row split-settings">
-          <div class="field color-field">
-            <label for="accent-color">Accent</label>
-            <div class="color-input-wrap">
-              <input id="accent-color" type="color" value="#fffff" aria-label="Accent color">
-              <span id="accent-value">#fffff</span>
-            </div>
-          </div>
-          <div class="field">
-            <label for="font-family">PDF font</label>
-            <select id="font-family">
-              <option value="helvetica">Helvetica</option>
-              <option value="times">Times</option>
-              <option value="courier">Courier</option>
-            </select>
-          </div>
+        <div class="field setting-block">
+          <label for="font-family">PDF font</label>
+          <select id="font-family">
+            <option value="helvetica">Helvetica</option>
+            <option value="times">Times</option>
+            <option value="courier">Courier</option>
+          </select>
         </div>
 
         <div class="setting-block">
@@ -133,6 +95,10 @@
           <label class="toggle-row" for="show-numbers">
             <span><strong>Card numbers</strong><small>Keep every card easy to track</small></span>
             <input id="show-numbers" class="switch" type="checkbox" checked>
+          </label>
+          <label class="toggle-row" for="show-side-labels">
+            <span><strong>Front / back labels</strong><small>Very small text in the bottom-left corner</small></span>
+            <input id="show-side-labels" class="switch" type="checkbox" checked>
           </label>
           <label class="toggle-row" for="cut-guides">
             <span><strong>Cutting guides</strong><small>Include borders and blank slots</small></span>
