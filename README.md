@@ -1,35 +1,78 @@
-# Flashcard PDF Maker
+# Flashcard Studio
 
-A simple web tool to turn text-based flashcard lists into printable double-sided PDFs.
+A static browser app that turns front/back text pairs into customized, double-sided A4 flashcard PDFs. No build step or account is needed.
 
-## What it does
+## Open the app
 
-- Takes pairs of text (front + back) that you type or paste
-- Shows a live preview with clickable flip cards
-- Creates a PDF with:
-  - All front sides on left-hand (odd) pages
-  - All back sides on right-hand (even) pages, correctly ordered and rotated
-  - So when you print double-sided ("flip on long edge"), each card lines up properly
-- Lets you choose how many cards appear per page (4 to 20)
+Open `index.html` in a modern browser, or serve this folder locally:
 
-## How to use it
+```sh
+python3 -m http.server 8765
+```
 
-1. Enter your flashcards in the text area  
-   One pair per line, separated by **two spaces**, **tab**, or **comma**:
-6,7 or 6  7
-text2. Adjust the **Cards per page** slider to control layout density
+Then visit `http://localhost:8765`.
 
-3. Click **Create PDF**
+An internet connection is required to load jsPDF from its CDN. The optional Google Fonts fall back to system fonts if unavailable. Card content and settings stay in the browser; nothing is uploaded.
 
-4. Type a filename in the PDF name field
+## Enter cards
 
-5. Click **Download PDF**
+Enter one card per line, with the front first. Separate the front and back using any of these:
 
-6. Open the PDF and print it double-sided with the setting:  
-**Flip on long edge** (sometimes called "long edge binding" or "flip on long side")
-## Input rules
+```text
+Photosynthesis, Plants convert light into chemical energy
+H2O  Water
+Largest ocean	Pacific Ocean
+```
 
-- Front text comes first
-- Separator can be: two or more spaces, tab, or comma (with optional space after)
-- Blank lines and malformed lines are ignored
-- Minimum: at least one valid pair
+- A comma, a tab, or two or more spaces are valid separators.
+- Blank lines are ignored.
+- Incomplete lines are skipped and reported below the editor.
+- The preview shows the first 60 cards; the PDF includes every valid card.
+
+## Customize the deck
+
+- **Deck label:** Printed at the top of every front and back. Leave it blank to hide it.
+- **PDF filename:** A safe `.pdf` filename is created automatically.
+- **Cards per page:** Choose 4–20 cards in steps of two. The control shows the printed card dimensions in millimeters, and the preview cards resize live.
+- **Text size:** Drag the 14–40 pt slider and watch the preview update live. This is the preferred PDF size; long text automatically shrinks to fit. Extremely long text is shortened only as a last resort and produces a warning.
+- **Theme:** Paper, Midnight, Botanical, or Candy. Paper is the most ink-efficient.
+- **Accent:** Choose the color used for the top rule, deck label, and details.
+- **PDF font:** Helvetica, Times, or Courier.
+- **Card numbers:** Optionally print the deck-wide card number on both sides.
+- **Cutting guides:** Show solid card borders and dashed borders around unused slots.
+
+The editor, deck details, and settings are saved in browser local storage. **Reset** restores the print styling without deleting cards. **Clear** removes the cards after confirmation.
+
+## Odd card counts and duplex alignment
+
+Each sheet always keeps its full grid of positions. Empty positions are padded before the back page is created, so an odd final card cannot shift the other backs out of place.
+
+For three cards on a four-card sheet:
+
+```text
+Front PDF page              Back PDF page
+[ Front 1 ] [ Front 2 ]     [ Back 2 ] [ Back 1 ]
+[ Front 3 ] [ Blank     ]     [ Blank  ] [ Back 3 ]
+```
+
+Only the positions are mirrored; the text itself remains readable. The same rule applies to every incomplete row and every final sheet.
+
+## Print correctly
+
+1. Check the live preview and print summary.
+2. Select **Create printable PDF**, then **Download PDF**. Editing after export disables Download until a fresh PDF is created.
+3. Print double-sided with **Flip on long edge** / **long-edge binding**.
+4. Use **Actual size / 100%**, not “Fit to page,” to preserve alignment.
+5. Cut along the guides. Blank slots on an incomplete sheet are intentional.
+
+Fronts are written to odd PDF pages and backs to even PDF pages. Two PDF pages make one physical double-sided sheet.
+
+## Tests
+
+Run the parser, filename, page-count, and duplex-slot tests with Node:
+
+```sh
+node --test tests/flashcard-utils.test.js
+```
+
+The slot test covers every deck size from 1–43 cards at every supported page capacity, including occupied and blank positions.

@@ -1,212 +1,620 @@
+"use strict";
+
+const STORAGE_KEY = "flashcard-studio-v2";
+const PREVIEW_LIMIT = 60;
+const DEFAULT_INPUT = `Photosynthesis, Plants convert light into chemical energy
+Chlorophyll, The green pigment that absorbs light
+Mitochondria, The cell's energy-producing organelle
+H2O  Water
+6 x 7  42`;
+
+const DEFAULT_SETTINGS = Object.freeze({
+  cardsPerPage: 8,
+  theme: "paper",
+  accent: "#6c5ce7",
+  fontFamily: "helvetica",
+  textSize: 24,
+  showNumbers: true,
+  cutGuides: true,
+});
+
+const THEMES = Object.freeze({
+  paper: {
+    background: "#fffefb",
+    ink: "#18221c",
+    muted: "#69726b",
+    guide: "#b9beb7",
+  },
+  midnight: {
+    background: "#18263d",
+    ink: "#f7f8fc",
+    muted: "#bdc7d9",
+    guide: "#71809a",
+  },
+  botanical: {
+    background: "#eaf4e9",
+    ink: "#24422e",
+    muted: "#65796a",
+    guide: "#9fb2a2",
+  },
+  candy: {
+    background: "#fff0f5",
+    ink: "#55233a",
+    muted: "#936d7c",
+    guide: "#d5adb9",
+  },
+});
+
+let selectedTheme = DEFAULT_SETTINGS.theme;
 let currentDoc = null;
+let pdfDirty = false;
 
-const { jsPDF } = window.jspdf;
+const byId = (id) => document.getElementById(id);
+const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 
-const defaultInput = `6  7
-6,7
-`;
-
-window.onload = () => {
-  document.getElementById("input").value = defaultInput;
-  renderPreview();
-  setupSlider();
-};
-
-function setupSlider() {
-  const slider = document.getElementById("cards-per-page");
-  const valueDisplay = document.getElementById("cards-value");
-
-  function updateValue() {
-    valueDisplay.textContent = slider.value;
+function loadSavedState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return saved && typeof saved === "object" ? saved : null;
+  } catch (_error) {
+    return null;
   }
-
-  slider.addEventListener("input", updateValue);
-  updateValue(); // initial
 }
 
-function parseInput() {
-  const text = document.getElementById("input").value.trim();
-  if (!text) return [];
+function restoreWorkspace() {
+  const saved = loadSavedState();
+  const settings = saved?.settings || {};
 
-  return text
-    .split("\n")
-    .map((line) => {
-      const commaIndex = line.indexOf("  ") !== -1 ? line.indexOf("  ") : line.indexOf(",");
-      if (commaIndex === -1) return null;
+  byId("input").value = typeof saved?.input === "string" ? saved.input : DEFAULT_INPUT;
+  byId("deck-label").value = typeof saved?.label === "string" ? saved.label : "Study deck";
+  byId("pdf-filename").value = typeof saved?.filename === "string" ? saved.filename : "";
 
-      const front = line.substring(0, commaIndex).trim();
-      const back = line.substring(commaIndex + 1).trim();
-      if (!front || !back) return null;
+  const savedCapacity = Number(settings.cardsPerPage);
+  byId("cards-per-page").value =
+    Number.isInteger(savedCapacity) && savedCapacity >= 4 && savedCapacity <= 20 && savedCapacity % 2 === 0
+      ? String(savedCapacity)
+      : String(DEFAULT_SETTINGS.cardsPerPage);
 
-      return { front, back };
-    })
-    .filter((pair) => pair !== null);
+  selectedTheme = Object.hasOwn(THEMES, settings.theme) ? settings.theme : DEFAULT_SETTINGS.theme;
+  byId("accent-color").value = /^#[0-9a-f]{6}$/i.test(settings.accent)
+    ? settings.accent
+    : DEFAULT_SETTINGS.accent;
+  byId("font-family").value = ["helvetica", "times", "courier"].includes(settings.fontFamily)
+    ? settings.fontFamily
+    : DEFAULT_SETTINGS.fontFamily;
+  const savedTextSize = Number(settings.textSize);
+  byId("text-size").value = String(
+    Number.isInteger(savedTextSize) && savedTextSize >= 14 && savedTextSize <= 40
+      ? savedTextSize
+      : DEFAULT_SETTINGS.textSize,
+  );
+  byId("show-numbers").checked = typeof settings.showNumbers === "boolean"
+    ? settings.showNumbers
+    : DEFAULT_SETTINGS.showNumbers;
+  byId("cut-guides").checked = typeof settings.cutGuides === "boolean"
+    ? settings.cutGuides
+    : DEFAULT_SETTINGS.cutGuides;
 }
 
-function renderPreview() {
-  const pairs = parseInput();
-  const grid = document.getElementById("preview-grid");
-  grid.innerHTML = "";
+function getSettings() {
+  return {
+    cardsPerPage: Number.parseInt(byId("cards-per-page").value, 10),
+    theme: selectedTheme,
+    accent: byId("accent-color").value,
+    fontFamily: byId("font-family").value,
+    textSize: Number.parseInt(byId("text-size").value, 10),
+    showNumbers: byId("show-numbers").checked,
+    cutGuides: byId("cut-guides").checked,
+  };
+}
 
-  if (pairs.length === 0) {
-    grid.innerHTML = `<p class="col-span-full text-center text-white/40 py-12">Type above to see live flip cards...</p>`;
+function saveWorkspace() {
+  const saveState = byId("save-state");
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        input: byId("input").value,
+        label: byId("deck-label").value,
+        filename: byId("pdf-filename").value,
+        settings: getSettings(),
+      }),
+    );
+    saveState.innerHTML = '<span class="save-dot" aria-hidden="true"></span>Saved in this browser';
+  } catch (_error) {
+    saveState.textContent = "Local save unavailable";
+  }
+}
+
+function setStatus(message, type = "") {
+  const status = byId("status");
+  status.textContent = message;
+  status.className = `status${type ? ` ${type}` : ""}`;
+}
+
+function invalidatePDF() {
+  if (currentDoc) pdfDirty = true;
+  currentDoc = null;
+  byId("download-btn").disabled = true;
+
+  if (pdfDirty) {
+    setStatus("Changes pending — create the PDF again to apply them.", "warning");
+  } else {
+    setStatus("");
+  }
+}
+
+function paintRange(slider) {
+  const progress = ((Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min))) * 100;
+  slider.style.setProperty("--range-progress", `${progress}%`);
+}
+
+function updateRange() {
+  const slider = byId("cards-per-page");
+  const textSize = byId("text-size");
+  paintRange(slider);
+  paintRange(textSize);
+
+  byId("cards-value").value = slider.value;
+  byId("cards-value").textContent = slider.value;
+  byId("text-size-value").value = `${textSize.value} pt`;
+  byId("text-size-value").textContent = `${textSize.value} pt`;
+
+  const card = getPageGeometry(Number(slider.value))[0];
+  byId("card-dimensions").textContent = `${Math.round(card.width)} × ${Math.round(card.height)} mm`;
+}
+
+function updateThemeControls() {
+  document.documentElement.style.setProperty("--accent", getSettings().accent);
+  byId("accent-value").textContent = getSettings().accent.toUpperCase();
+
+  document.querySelectorAll(".theme-option").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.theme === selectedTheme));
+  });
+}
+
+function updateSummary(cards, skippedLines) {
+  const settings = getSettings();
+  const summary = window.FlashcardUtils.getPrintSummary(cards.length, settings.cardsPerPage);
+
+  byId("card-count").textContent = String(cards.length);
+  byId("card-count-inline").textContent = `${cards.length} ${cards.length === 1 ? "card" : "cards"}`;
+  byId("sheet-count").textContent = String(summary.sheets);
+  byId("pdf-page-count").textContent = String(summary.pages);
+  byId("blank-summary").textContent = summary.blankSlots
+    ? `${summary.blankSlots} blank ${summary.blankSlots === 1 ? "slot" : "slots"} reserved`
+    : "No blank slots";
+
+  const feedback = byId("parse-feedback");
+  feedback.classList.toggle("warning", skippedLines.length > 0);
+  if (skippedLines.length) {
+    const shownLines = skippedLines.slice(0, 5).join(", ");
+    const more = skippedLines.length > 5 ? "…" : "";
+    feedback.textContent = `${skippedLines.length} incomplete ${skippedLines.length === 1 ? "line" : "lines"} skipped: ${shownLines}${more}`;
+  } else if (cards.length) {
+    feedback.textContent = "All complete lines are ready to print.";
+  } else {
+    feedback.textContent = "Each line becomes one card.";
+  }
+}
+
+function makeElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function createCardFace(side, text, number, settings) {
+  const theme = THEMES[settings.theme];
+  const face = makeElement("span", `card-face card-${side}`);
+  face.style.setProperty("--card-bg", theme.background);
+  face.style.setProperty("--card-ink", theme.ink);
+  face.style.setProperty("--card-muted", theme.muted);
+  face.style.setProperty("--card-accent", settings.accent);
+
+  const topLine = makeElement("span", "card-topline");
+  const label = byId("deck-label").value.trim();
+  topLine.append(
+    makeElement("span", "card-label", label),
+    makeElement("span", "card-number", settings.showNumbers ? `#${String(number).padStart(2, "0")}` : ""),
+  );
+
+  const body = makeElement("span", "preview-card-text", text);
+  body.style.fontSize = `${settings.textSize}px`;
+
+  const bottomLine = makeElement("span", "card-bottomline");
+  bottomLine.append(
+    makeElement("span", "", side.toUpperCase()),
+    makeElement("span", "card-side-dot"),
+  );
+
+  face.append(topLine, body, bottomLine);
+  return face;
+}
+
+function setCardFlipped(card, flipped) {
+  const number = card.dataset.number;
+  const front = card.dataset.front;
+  const back = card.dataset.back;
+  card.classList.toggle("flipped", flipped);
+  card.setAttribute("aria-pressed", String(flipped));
+  card.setAttribute(
+    "aria-label",
+    `Card ${number}, ${flipped ? `back: ${back}` : `front: ${front}`}. Activate to see ${flipped ? "front" : "back"}.`,
+  );
+}
+
+function createPreviewCard(pair, index, settings) {
+  const card = makeElement("button", "flip-card");
+  card.type = "button";
+  card.dataset.number = String(index + 1);
+  card.dataset.front = pair.front;
+  card.dataset.back = pair.back;
+  card.style.height = `${clamp(178, 370 - (settings.cardsPerPage - 4) * 12, 370)}px`;
+
+  const inner = makeElement("span", "flip-card-inner");
+  inner.append(
+    createCardFace("front", pair.front, index + 1, settings),
+    createCardFace("back", pair.back, index + 1, settings),
+  );
+  card.append(inner);
+  setCardFlipped(card, false);
+  card.addEventListener("click", () => setCardFlipped(card, !card.classList.contains("flipped")));
+  return card;
+}
+
+function fitPreviewText(card, preferredSize) {
+  card.querySelectorAll(".preview-card-text").forEach((body) => {
+    let size = preferredSize;
+    body.style.fontSize = `${size}px`;
+    while (body.scrollHeight > body.clientHeight + 1 && size > 12) {
+      size -= 1;
+      body.style.fontSize = `${size}px`;
+    }
+  });
+}
+
+function renderPreview(cards) {
+  const grid = byId("preview-grid");
+  const settings = getSettings();
+  grid.replaceChildren();
+
+  if (!cards.length) {
+    const empty = makeElement("div", "empty-preview");
+    const content = makeElement("div");
+    content.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM5 7H3v12a2 2 0 0 0 2 2M9 9h6M9 13h4"/></svg>';
+    content.append(makeElement("p", "", "Add a front and back above to see your first card here."));
+    empty.append(content);
+    grid.append(empty);
+    byId("flip-all").disabled = true;
     return;
   }
 
-  pairs.forEach((pair) => {
-    const cardHTML = `
-            <div class="flip-card cursor-pointer" onclick="this.classList.toggle('flipped')">
-                <div class="flip-card-inner">
-                    <div class="flip-card-front">
-                        <div class="flex flex-col items-center justify-center h-full text-center">
-                            <div class="text-blue-400 text-xs font-mono tracking-widest mb-4">FRONT</div>
-                            <div class="text-3xl leading-tight font-semibold text-white">${pair.front}</div>
-                        </div>
-                    </div>
-                    <div class="flip-card-back">
-                        <div class="flex flex-col items-center justify-center h-full text-center">
-                            <div class="text-emerald-400 text-xs font-mono tracking-widest mb-4">BACK</div>
-                            <div class="text-3xl leading-tight font-semibold text-white">${pair.back}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    grid.innerHTML += cardHTML;
+  const fragment = document.createDocumentFragment();
+  cards.slice(0, PREVIEW_LIMIT).forEach((pair, index) => {
+    fragment.append(createPreviewCard(pair, index, settings));
   });
-  updateCardCount();
+  grid.append(fragment);
+  grid.querySelectorAll(".flip-card").forEach((card) => fitPreviewText(card, settings.textSize));
+  byId("flip-all").disabled = false;
+  byId("flip-all").textContent = "Flip all cards";
+
+  if (cards.length > PREVIEW_LIMIT) {
+    const note = makeElement(
+      "div",
+      "empty-preview",
+      `Previewing the first ${PREVIEW_LIMIT} cards. All ${cards.length} cards will be included in the PDF.`,
+    );
+    grid.append(note);
+  }
 }
-document.getElementById("input").addEventListener("input", () => {
-    renderPreview();
-});
-window.onload = () => {
-  document.getElementById("input").value = defaultInput;
-  renderPreview();   
-  setupSlider();
-};
-document.getElementById("input").addEventListener("input", renderPreview);
 
-function addFlashcardPage(doc, texts, cardsPerPage) {
-  doc.addPage();
+function updateWorkspace() {
+  const { cards, skippedLines } = window.FlashcardUtils.parseDeck(byId("input").value);
+  updateRange();
+  updateThemeControls();
+  updateSummary(cards, skippedLines);
+  renderPreview(cards);
+  saveWorkspace();
+}
 
-  const cols = 2;
-  const rows = Math.ceil(cardsPerPage / cols);
-  const marginX = 1;
-  const marginY = 1;
-  const spacingX = 1;
-  const spacingY = 1;
+function handleWorkspaceEdit() {
+  invalidatePDF();
+  updateWorkspace();
+}
 
-  const cardW = (210 - 2 * marginX - (cols - 1) * spacingX) / cols;
-  const cardH = (297 - 2 * marginY - (rows - 1) * spacingY) / rows;
+function loadSample() {
+  const existing = byId("input").value.trim();
+  if (existing && existing !== DEFAULT_INPUT && !window.confirm("Replace your current cards with the sample deck?")) {
+    return;
+  }
 
-  let fontSize = Math.max(16, Math.min(42, Math.floor(cardH * 0.62)));
-  doc.setFont("helvetica", "bold");
+  byId("input").value = DEFAULT_INPUT;
+  byId("deck-label").value = "Biology · Unit 1";
+  byId("pdf-filename").value = "biology-unit-1";
+  handleWorkspaceEdit();
+  byId("input").focus();
+}
+
+function clearAll() {
+  if (byId("input").value.trim() && !window.confirm("Clear all cards from the editor?")) return;
+  byId("input").value = "";
+  handleWorkspaceEdit();
+  byId("input").focus();
+}
+
+function resetStyle() {
+  selectedTheme = DEFAULT_SETTINGS.theme;
+  byId("cards-per-page").value = String(DEFAULT_SETTINGS.cardsPerPage);
+  byId("accent-color").value = DEFAULT_SETTINGS.accent;
+  byId("font-family").value = DEFAULT_SETTINGS.fontFamily;
+  byId("text-size").value = String(DEFAULT_SETTINGS.textSize);
+  byId("show-numbers").checked = DEFAULT_SETTINGS.showNumbers;
+  byId("cut-guides").checked = DEFAULT_SETTINGS.cutGuides;
+  handleWorkspaceEdit();
+}
+
+function hexToRgb(hex) {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return [0, 0, 0];
+  const value = Number.parseInt(match[1], 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function fitSingleLine(doc, text, maxWidth) {
+  let fitted = String(text || "");
+  if (doc.getTextWidth(fitted) <= maxWidth) return fitted;
+
+  while (fitted.length > 1 && doc.getTextWidth(`${fitted}...`) > maxWidth) {
+    fitted = fitted.slice(0, -1);
+  }
+  return `${fitted.trimEnd()}...`;
+}
+
+function fitCardText(doc, text, maxWidth, availableHeight, preferredSize) {
+  let fontSize = preferredSize;
+  let lines = [];
+  let lineHeight = 0;
+  while (fontSize >= 7) {
+    doc.setFontSize(fontSize);
+    lines = doc.splitTextToSize(text, maxWidth);
+    lineHeight = fontSize * 0.352778 * 1.14;
+    if (lines.length * lineHeight <= availableHeight) break;
+    fontSize -= 0.5;
+  }
+
+  fontSize = Math.max(7, fontSize);
   doc.setFontSize(fontSize);
-  doc.setTextColor(0, 0, 0);
+  lineHeight = fontSize * 0.352778 * 1.14;
+  lines = doc.splitTextToSize(text, maxWidth);
 
-  const positions = [];
-  for (let i = 0; i < rows; i++) {
-    for (let j = 0; j < cols; j++) {
-      positions.push({
-        x: marginX + j * (cardW + spacingX),
-        y: marginY + i * (cardH + spacingY),
-      });
+  let shortened = false;
+  const maxLines = Math.max(1, Math.floor(availableHeight / lineHeight));
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    lines[lines.length - 1] = fitSingleLine(doc, `${lines[lines.length - 1]}...`, maxWidth);
+    shortened = true;
+  }
+
+  return { lines, lineHeight, fontSize, shortened };
+}
+
+function drawCard(doc, slot, position, side, settings) {
+  const { x, y, width, height } = position;
+  const theme = THEMES[settings.theme];
+  const accent = hexToRgb(settings.accent);
+
+  doc.setFillColor(...hexToRgb(slot ? theme.background : "#ffffff"));
+
+  if (slot || settings.cutGuides) {
+    if (settings.cutGuides) {
+      doc.setDrawColor(...hexToRgb(slot ? theme.guide : "#c5c9c3"));
+      doc.setLineWidth(0.2);
+      if (!slot && typeof doc.setLineDashPattern === "function") {
+        doc.setLineDashPattern([1.5, 1.5], 0);
+      }
+      doc.rect(x, y, width, height, "FD");
+      if (typeof doc.setLineDashPattern === "function") doc.setLineDashPattern([], 0);
+    } else if (slot) {
+      doc.rect(x, y, width, height, "F");
     }
   }
 
-  for (let i = 0; i < Math.min(texts.length, cardsPerPage); i++) {
-    const text = texts[i] || "";
-    const { x, y } = positions[i];
+  if (!slot) return false;
 
-    // Thin cutting guide
-    doc.setLineWidth(0.3);
-    doc.rect(x, y, cardW, cardH);
+  doc.setFillColor(...accent);
+  doc.rect(x, y, width, 1.4, "F");
 
-    // Text (with wrapping)
-    const maxWidth = cardW - 10;
-    const splitText = doc.splitTextToSize(text, maxWidth);
-    const lineHeight = fontSize * 0.38 + 1;
-    const totalHeight = splitText.length * lineHeight;
-    const startY = y + (cardH - totalHeight) / 2 + fontSize * 0.15;
+  const horizontalPadding = Math.min(5, width * 0.08);
+  const labelFontSize = clamp(6, height * 0.16, 9);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(labelFontSize);
+  doc.setTextColor(...accent);
 
-    doc.text(splitText, x + cardW / 2, startY, { align: "center" });
+  const label = byId("deck-label").value.trim();
+  const numberText = settings.showNumbers ? `#${slot.number}` : "";
+  const numberWidth = numberText ? doc.getTextWidth(numberText) + 3 : 0;
+
+  if (label) {
+    doc.text(fitSingleLine(doc, label, width - horizontalPadding * 2 - numberWidth), x + horizontalPadding, y + 6);
   }
+
+  if (numberText) {
+    doc.setTextColor(...hexToRgb(theme.muted));
+    doc.text(numberText, x + width - horizontalPadding, y + 6, { align: "right" });
+  }
+
+  const bodyTop = 7.5;
+  const bodyBottom = height - 5;
+  const availableHeight = Math.max(4, bodyBottom - bodyTop);
+  doc.setFont(settings.fontFamily, "bold");
+  const fitted = fitCardText(
+    doc,
+    slot.card[side],
+    width - horizontalPadding * 2,
+    availableHeight,
+    settings.textSize,
+  );
+
+  doc.setFont(settings.fontFamily, "bold");
+  doc.setFontSize(fitted.fontSize);
+  doc.setTextColor(...hexToRgb(theme.ink));
+  const totalHeight = fitted.lines.length * fitted.lineHeight;
+  const firstBaseline = y + bodyTop + Math.max(0, (availableHeight - totalHeight) / 2) + fitted.fontSize * 0.352778;
+
+  fitted.lines.forEach((line, index) => {
+    doc.text(line, x + width / 2, firstBaseline + index * fitted.lineHeight, { align: "center" });
+  });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(clamp(5, height * 0.1, 7));
+  doc.setTextColor(...hexToRgb(theme.muted));
+  doc.text(side.toUpperCase(), x + horizontalPadding, y + height - 2.5);
+  doc.setFillColor(...accent);
+  doc.circle(x + width - horizontalPadding, y + height - 3.1, 0.65, "F");
+
+  return fitted.shortened;
+}
+
+function getPageGeometry(cardsPerPage) {
+  const columns = 2;
+  const rows = cardsPerPage / columns;
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const marginX = 10;
+  const marginY = 10;
+  const gap = 5;
+  const width = (pageWidth - marginX * 2 - gap * (columns - 1)) / columns;
+  const height = (pageHeight - marginY * 2 - gap * (rows - 1)) / rows;
+
+  return Array.from({ length: cardsPerPage }, (_, index) => ({
+    x: marginX + (index % columns) * (width + gap),
+    y: marginY + Math.floor(index / columns) * (height + gap),
+    width,
+    height,
+  }));
+}
+
+function addFlashcardPage(doc, slots, side, settings) {
+  doc.addPage();
+  const positions = getPageGeometry(settings.cardsPerPage);
+  let shortenedCards = 0;
+
+  slots.forEach((slot, index) => {
+    if (drawCard(doc, slot, positions[index], side, settings)) shortenedCards += 1;
+  });
+
+  return shortenedCards;
 }
 
 function createPDF() {
-  const pairs = parseInput();
-  if (pairs.length === 0) {
-    alert("Please enter at least one flashcard pair!");
+  const { cards } = window.FlashcardUtils.parseDeck(byId("input").value);
+  if (!cards.length) {
+    setStatus("Add at least one complete front/back pair first.", "error");
+    byId("input").focus();
     return;
   }
 
-  const cardsPerPage = parseInt(
-    document.getElementById("cards-per-page").value,
-  );
+  if (!window.jspdf?.jsPDF) {
+    setStatus("The PDF library did not load. Check your connection, then reload this page.", "error");
+    return;
+  }
 
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-  doc.deletePage(1);
-  for (let i = 0; i < pairs.length; i += cardsPerPage) {
-    const group = pairs.slice(i, i + cardsPerPage);
-    const fronts = group.map((p) => p.front);
-    const backs = group.map((p) => p.back);
+  try {
+    const settings = getSettings();
+    const summary = window.FlashcardUtils.getPrintSummary(cards.length, settings.cardsPerPage);
+    const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const filename = window.FlashcardUtils.sanitizeFilename(byId("pdf-filename").value);
 
-    // English (front) page
-    addFlashcardPage(doc, fronts, cardsPerPage);
+    doc.deletePage(1);
+    doc.setProperties({
+      title: byId("deck-label").value.trim() || filename,
+      subject: `${cards.length} double-sided flashcards`,
+      creator: "Flashcard Studio",
+    });
 
-    let swapped = [];
-    const cols = 2;
-    const maxRows = Math.ceil(cardsPerPage / cols);
-    for (let r = 0; r < maxRows; r++) {
-      const base = r * cols;
-      if (base + 1 < backs.length) {
-        swapped.push(backs[base + 1]);
-        swapped.push(backs[base]);
-      } else if (base < backs.length) {
-        swapped.push(backs[base]);
-      }
+    let shortenedCards = 0;
+    for (let pageIndex = 0; pageIndex < summary.sheets; pageIndex += 1) {
+      const frontSlots = window.FlashcardUtils.createPageSlots(cards, pageIndex, settings.cardsPerPage);
+      const backSlots = window.FlashcardUtils.mirrorSlots(frontSlots, 2);
+      shortenedCards += addFlashcardPage(doc, frontSlots, "front", settings);
+      addFlashcardPage(doc, backSlots, "back", settings);
     }
-    addFlashcardPage(doc, swapped, cardsPerPage);
+
+    currentDoc = doc;
+    pdfDirty = false;
+    byId("download-btn").disabled = false;
+
+    if (shortenedCards) {
+      setStatus(
+        `PDF ready, but ${shortenedCards} long ${shortenedCards === 1 ? "card was" : "cards were"} shortened. Choose fewer cards per page for more room.`,
+        "warning",
+      );
+    } else {
+      setStatus(
+        `Ready: ${summary.pages} PDF pages on ${summary.sheets} ${summary.sheets === 1 ? "sheet" : "sheets"}. Print double-sided · flip on long edge.`,
+        "success",
+      );
+    }
+  } catch (error) {
+    currentDoc = null;
+    byId("download-btn").disabled = true;
+    setStatus(`Could not create the PDF: ${error.message}`, "error");
+  }
+}
+
+function downloadPDF() {
+  if (!currentDoc) {
+    setStatus("Create a fresh PDF before downloading.", "warning");
+    return;
   }
 
-  currentDoc = doc;
-  document.getElementById("status").innerHTML =
-    `PDF ready! ${doc.getNumberOfPages()} pages • ${cardsPerPage} cards per page`;
-  document.getElementById("download-btn").disabled = false;
-  document.getElementById("download-btn").classList.remove("opacity-50");
+  const filename = window.FlashcardUtils.sanitizeFilename(byId("pdf-filename").value);
+  currentDoc.save(`${filename}.pdf`);
+  setStatus(`Downloaded ${filename}.pdf · Print at 100% and flip on long edge.`, "success");
 }
-function downloadPDF() {
-  if (!currentDoc) return;
-  let filename = document.getElementById("pdf-filename").value.trim();
-  if (filename == "") {
-    filename = "myflashcards";
+
+function flipAllCards() {
+  const cards = Array.from(document.querySelectorAll(".flip-card"));
+  const shouldFlip = cards.some((card) => !card.classList.contains("flipped"));
+  cards.forEach((card) => setCardFlipped(card, shouldFlip));
+  byId("flip-all").textContent = shouldFlip ? "Show all fronts" : "Flip all cards";
+}
+
+function bindEvents() {
+  ["input", "deck-label", "pdf-filename", "cards-per-page", "accent-color", "text-size"].forEach((id) => {
+    byId(id).addEventListener("input", handleWorkspaceEdit);
+  });
+  ["font-family", "show-numbers", "cut-guides"].forEach((id) => {
+    byId(id).addEventListener("change", handleWorkspaceEdit);
+  });
+
+  document.querySelectorAll(".theme-option").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedTheme = button.dataset.theme;
+      handleWorkspaceEdit();
+    });
+  });
+
+  byId("create-btn").addEventListener("click", createPDF);
+  byId("download-btn").addEventListener("click", downloadPDF);
+  byId("load-sample").addEventListener("click", loadSample);
+  byId("clear-all").addEventListener("click", clearAll);
+  byId("reset-style").addEventListener("click", resetStyle);
+  byId("flip-all").addEventListener("click", flipAllCards);
+}
+
+function init() {
+  if (!window.FlashcardUtils) {
+    setStatus("The card utilities did not load. Reload the page to try again.", "error");
+    byId("create-btn").disabled = true;
+    return;
   }
-  filename = filename.replace(/[^a-z0-9-_ ]/gi, '_').trim();
-  currentDoc.save(filename + '.pdf');
-  const status = document.getElementById("status");
-  status.innerHTML = `Downloaded! Print double-sided → Flip on long edge`;
-  setTimeout(() => (status.innerHTML = ""), 7000);
+
+  restoreWorkspace();
+  bindEvents();
+  updateWorkspace();
 }
-function updateCardCount() {
-    const pairs = parseInput();
-    const countElement = document.getElementById("card-count");
-    if (!countElement) return;
-    
-    const count = pairs.length;
-    countElement.textContent = count === 1 ? "1 card" : `${count} cards`;
-}
-function clearAll() {
-  if (confirm("Clear everything and start fresh?")) {
-    document.getElementById("input").value = "";
-    currentDoc = null;
-    document.getElementById("download-btn").disabled = true;
-    document.getElementById("download-btn").classList.add("opacity-50");
-    document.getElementById("status").innerHTML = "";
-    renderPreview();
-    updateCardCount();
-  }
-}
+
+document.addEventListener("DOMContentLoaded", init);
