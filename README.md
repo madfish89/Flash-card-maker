@@ -12,7 +12,7 @@ python3 -m http.server 8765
 
 Then visit `http://localhost:8765`.
 
-An internet connection is required to load jsPDF from its CDN. Card content and settings stay in the browser; nothing is uploaded. Printed cards use only black and white.
+An internet connection is required to load jsPDF from its CDN. The optional Google Fonts fall back to system fonts if unavailable. Card content and settings stay in the browser; nothing is uploaded.
 
 ## Enter cards
 
@@ -35,11 +35,12 @@ Largest ocean	Pacific Ocean
 - **PDF filename:** A safe `.pdf` filename is created automatically.
 - **Cards per page:** Choose 4–20 cards in steps of two. The control shows the printed card dimensions in millimeters, and the preview cards resize live.
 - **Text size:** Drag the 14–40 pt slider and watch the preview update live. This is the preferred PDF size; long text automatically shrinks to fit. Extremely long text is shortened only as a last resort and produces a warning.
-- **Black-and-white cards:** White backgrounds, black text, and no color strip or decorative dot.
+- **Theme:** Paper, Midnight, Botanical, or Candy. Paper is the most ink-efficient.
+- **Accent:** Choose the color used for the deck label and interface details.
 - **PDF font:** Helvetica, Times, or Courier.
 - **Card numbers:** Optionally print the deck-wide card number on both sides.
-- **Front / back labels:** Optionally print `FRONT` or `BACK` in very small text at the bottom-left corner.
-- **Cutting guides:** Show black card borders and dashed borders around unused slots.
+- **Front / back labels:** Off by default. Enable the toggle to print `FRONT` or `BACK` on each card.
+- **Cutting guides:** Show solid card borders and dashed borders around unused slots.
 
 The editor, deck details, and settings are saved in browser local storage. **Reset** restores the print styling without deleting cards. **Clear** removes the cards after confirmation.
 
@@ -60,7 +61,7 @@ Only the positions are mirrored; the text itself remains readable. The same rule
 ## Print correctly
 
 1. Check the live preview and print summary.
-2. Select **Create PDF**, then **Download PDF**. Editing after export disables Download until a fresh PDF is created.
+2. Select **Create printable PDF**, then **Download PDF**. Editing after export disables Download until a fresh PDF is created.
 3. Print double-sided with **Flip on long edge** / **long-edge binding**.
 4. Use **Actual size / 100%**, not “Fit to page,” to preserve alignment.
 5. Cut along the guides. Blank slots on an incomplete sheet are intentional.
