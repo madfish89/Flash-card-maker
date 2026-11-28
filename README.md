@@ -14,6 +14,8 @@ Then visit `http://localhost:8765`.
 
 An internet connection is required to load jsPDF from its CDN. The optional Google Fonts fall back to system fonts if unavailable. Card content and settings stay in the browser; nothing is uploaded.
 
+When deploying changed assets to GitHub Pages, bump the `v` query value on `styles.css`, `flashcard-utils.js`, and `script.js` in `index.html`. This prevents an old cached script from being paired with new HTML.
+
 ## Enter cards
 
 Enter one card per line, with the front first. Separate the front and back using any of these:

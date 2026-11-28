@@ -62,7 +62,10 @@ button:disabled {
 }
 
 .button:disabled {
-  opacity: 0.48;
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+  opacity: 1;
   box-shadow: none;
   transform: none;
 }
@@ -830,7 +833,7 @@ svg {
   box-shadow: 0 8px 18px rgb(24 34 28 / 14%);
 }
 
-.button-primary:hover {
+.button-primary:not(:disabled):hover {
   background: color-mix(in srgb, var(--ink) 88%, var(--accent));
   box-shadow: 0 11px 24px rgb(24 34 28 / 20%);
 }
