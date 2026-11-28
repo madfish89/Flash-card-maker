@@ -19,9 +19,7 @@ An internet connection is required to load jsPDF from its CDN. The optional Goog
 Enter one card per line, with the front first. Separate the front and back using any of these:
 
 ```text
-Photosynthesis, Plants convert light into chemical energy
-H2O  Water
-Largest ocean	Pacific Ocean
+6 x 7, 42
 ```
 
 - A comma, a tab, or two or more spaces are valid separators.
@@ -31,7 +29,7 @@ Largest ocean	Pacific Ocean
 
 ## Customize the deck
 
-- **Deck label:** Printed at the top of every front and back. Leave it blank to hide it.
+- **Deck label:** Enabled by default. Turn off the toggle to hide the input and omit the label from previews and PDFs. The saved text returns when you turn it back on.
 - **PDF filename:** A safe `.pdf` filename is created automatically.
 - **Cards per page:** Choose 4–20 cards in steps of two. The control shows the printed card dimensions in millimeters, and the preview cards resize live.
 - **Text size:** Drag the 14–40 pt slider and watch the preview update live. This is the preferred PDF size; long text automatically shrinks to fit. Extremely long text is shortened only as a last resort and produces a warning.
@@ -62,7 +60,7 @@ Only the positions are mirrored; the text itself remains readable. The same rule
 ## Print correctly
 
 1. Check the card preview, full-page preview, and print summary.
-2. The PDF is rebuilt automatically after every content or style edit. Select **Download PDF** to save the latest version.
+2. The PDF is rebuilt automatically after every content or style edit. Choose **Print PDF** to open an auto-print copy, or **Download PDF** to save a normal copy. If the print tab is blocked, allow pop-ups for the app and try again.
 3. Print double-sided with **Flip on long edge** / **long-edge binding**.
 4. Use **Actual size / 100%**, not “Fit to page,” to preserve alignment.
 5. Cut along the guides. Blank slots on an incomplete sheet are intentional.

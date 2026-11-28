@@ -3,6 +3,7 @@
 const STORAGE_KEY = "flashcard-studio-v2";
 const PREVIEW_LIMIT = 60;
 const DEFAULT_INPUT = '';
+const EXAMPLE_INPUT = "6 x 7, 42";
 
 const DEFAULT_SETTINGS = Object.freeze({
   cardsPerPage: 8,
@@ -10,6 +11,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   accent: "#fffff",
   fontFamily: "helvetica",
   textSize: 24,
+  showDeckLabel: true,
   showNumbers: true,
   showSideLabels: false,
   cutGuides: true,
@@ -89,6 +91,9 @@ function restoreWorkspace() {
       ? savedTextSize
       : DEFAULT_SETTINGS.textSize,
   );
+  byId("show-deck-label").checked = typeof settings.showDeckLabel === "boolean"
+    ? settings.showDeckLabel
+    : DEFAULT_SETTINGS.showDeckLabel;
   byId("show-numbers").checked = typeof settings.showNumbers === "boolean"
     ? settings.showNumbers
     : DEFAULT_SETTINGS.showNumbers;
@@ -107,6 +112,7 @@ function getSettings() {
     accent: byId("accent-color").value,
     fontFamily: byId("font-family").value,
     textSize: Number.parseInt(byId("text-size").value, 10),
+    showDeckLabel: byId("show-deck-label").checked,
     showNumbers: byId("show-numbers").checked,
     showSideLabels: byId("show-side-labels").checked,
     cutGuides: byId("cut-guides").checked,
@@ -142,10 +148,11 @@ function setStatus(message, type = "") {
 function invalidatePDF() {
   if (currentDoc) pdfDirty = true;
   currentDoc = null;
+  byId("print-btn").disabled = true;
   byId("download-btn").disabled = true;
 
   if (pdfDirty) {
-    setStatus("Changes pending — create the PDF again to apply them.", "warning");
+    setStatus("Applying your changes…", "warning");
   } else {
     setStatus("");
   }
@@ -156,6 +163,7 @@ function updatePDF() {
 
   if (!cards.length) {
     currentDoc = null;
+    byId("print-btn").disabled = true;
     byId("download-btn").disabled = true;
     setStatus("");
     return;
@@ -191,6 +199,13 @@ function updateThemeControls() {
   document.querySelectorAll(".theme-option").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.theme === selectedTheme));
   });
+}
+
+function updateDeckLabelVisibility() {
+  const field = byId("deck-label-field");
+  const showLabel = byId("show-deck-label").checked;
+  field.hidden = !showLabel;
+  field.parentElement.classList.toggle("label-disabled", !showLabel);
 }
 
 function updateSummary(cards, skippedLines) {
@@ -234,7 +249,7 @@ function createCardFace(side, text, number, settings) {
   face.style.setProperty("--card-accent", settings.accent);
 
   const topLine = makeElement("span", "card-topline");
-  const label = byId("deck-label").value.trim();
+  const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
   topLine.append(
     makeElement("span", "card-label", label),
     makeElement("span", "card-number", settings.showNumbers ? `#${String(number).padStart(2, "0")}` : ""),
@@ -383,7 +398,7 @@ function renderPagePreview(cards) {
   const positions = getPageGeometry(settings.cardsPerPage);
   const theme = THEMES[settings.theme];
   const fragment = document.createDocumentFragment();
-  const label = byId("deck-label").value.trim();
+  const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
   const fontFamilies = {
     helvetica: "Helvetica, Arial, sans-serif",
     times: '"Times New Roman", Times, serif',
@@ -457,6 +472,7 @@ function updateWorkspace() {
   const { cards, skippedLines } = window.FlashcardUtils.parseDeck(byId("input").value);
   updateRange();
   updateThemeControls();
+  updateDeckLabelVisibility();
   updateSummary(cards, skippedLines);
   renderPreview(cards);
   renderPagePreview(cards);
@@ -471,11 +487,11 @@ function handleWorkspaceEdit() {
 
 function loadSample() {
   const existing = byId("input").value.trim();
-  if (existing && existing !== DEFAULT_INPUT && !window.confirm("Replace your current cards with the sample deck?")) {
+  if (existing && existing !== EXAMPLE_INPUT && !window.confirm("Replace your current cards with the sample deck?")) {
     return;
   }
 
-  byId("input").value = DEFAULT_INPUT;
+  byId("input").value = EXAMPLE_INPUT;
   byId("deck-label").value = "Biology · Unit 1";
   byId("pdf-filename").value = "biology-unit-1";
   handleWorkspaceEdit();
@@ -495,6 +511,7 @@ function resetStyle() {
   byId("accent-color").value = DEFAULT_SETTINGS.accent;
   byId("font-family").value = DEFAULT_SETTINGS.fontFamily;
   byId("text-size").value = String(DEFAULT_SETTINGS.textSize);
+  byId("show-deck-label").checked = DEFAULT_SETTINGS.showDeckLabel;
   byId("show-numbers").checked = DEFAULT_SETTINGS.showNumbers;
   byId("show-side-labels").checked = DEFAULT_SETTINGS.showSideLabels;
   byId("cut-guides").checked = DEFAULT_SETTINGS.cutGuides;
@@ -575,7 +592,7 @@ function drawCard(doc, slot, position, side, settings) {
   doc.setFontSize(labelFontSize);
   doc.setTextColor(...accent);
 
-  const label = byId("deck-label").value.trim();
+  const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
   const numberText = settings.showNumbers ? `#${slot.number}` : "";
   const numberWidth = numberText ? doc.getTextWidth(numberText) + 3 : 0;
 
@@ -655,6 +672,7 @@ function createPDF() {
   const { cards } = window.FlashcardUtils.parseDeck(byId("input").value);
   if (!cards.length) {
     currentDoc = null;
+    byId("print-btn").disabled = true;
     byId("download-btn").disabled = true;
     setStatus("Add at least one complete front/back pair first.", "error");
     byId("input").focus();
@@ -662,6 +680,9 @@ function createPDF() {
   }
 
   if (!window.jspdf?.jsPDF) {
+    currentDoc = null;
+    byId("print-btn").disabled = true;
+    byId("download-btn").disabled = true;
     setStatus("The PDF library did not load. Check your connection, then reload this page.", "error");
     return;
   }
@@ -674,7 +695,7 @@ function createPDF() {
 
     doc.deletePage(1);
     doc.setProperties({
-      title: byId("deck-label").value.trim() || filename,
+      title: (settings.showDeckLabel ? byId("deck-label").value.trim() : "") || filename,
       subject: `${cards.length} double-sided flashcards`,
       creator: "Flashcard Studio",
     });
@@ -689,6 +710,7 @@ function createPDF() {
 
     currentDoc = doc;
     pdfDirty = false;
+    byId("print-btn").disabled = false;
     byId("download-btn").disabled = false;
 
     if (shortenedCards) {
@@ -704,9 +726,31 @@ function createPDF() {
     }
   } catch (error) {
     currentDoc = null;
+    byId("print-btn").disabled = true;
     byId("download-btn").disabled = true;
     setStatus(`Could not create the PDF: ${error.message}`, "error");
   }
+}
+
+function printPDF() {
+  if (!currentDoc) createPDF();
+  if (!currentDoc) return;
+
+  const printDoc = currentDoc;
+  printDoc.autoPrint();
+  const printUrl = printDoc.output("bloburl");
+  const printWindow = window.open(printUrl, "_blank");
+
+  // Keep a clean document for downloading; only the print copy auto-opens a dialog.
+  createPDF();
+
+  if (!printWindow) {
+    setStatus("Your browser blocked the print window. Allow pop-ups or use Download PDF.", "error");
+  } else {
+    setStatus("Print window opened. Print at 100% and flip on long edge.", "success");
+  }
+
+  window.setTimeout(() => URL.revokeObjectURL(printUrl), 60000);
 }
 
 function downloadPDF() {
@@ -729,7 +773,7 @@ function bindEvents() {
   ["input", "deck-label", "pdf-filename", "cards-per-page", "accent-color", "text-size"].forEach((id) => {
     byId(id).addEventListener("input", handleWorkspaceEdit);
   });
-  ["font-family", "show-numbers", "show-side-labels", "cut-guides"].forEach((id) => {
+  ["font-family", "show-deck-label", "show-numbers", "show-side-labels", "cut-guides"].forEach((id) => {
     byId(id).addEventListener("change", handleWorkspaceEdit);
   });
 
@@ -753,6 +797,7 @@ function bindEvents() {
     refreshPagePreview();
   });
 
+  byId("print-btn").addEventListener("click", printPDF);
   byId("download-btn").addEventListener("click", downloadPDF);
   byId("load-sample").addEventListener("click", loadSample);
   byId("clear-all").addEventListener("click", clearAll);
@@ -763,6 +808,7 @@ function bindEvents() {
 function init() {
   if (!window.FlashcardUtils) {
     setStatus("The card utilities did not load. Reload the page to try again.", "error");
+    byId("print-btn").disabled = true;
     byId("download-btn").disabled = true;
     return;
   }

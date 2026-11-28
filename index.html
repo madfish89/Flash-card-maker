@@ -39,14 +39,14 @@
         </div>
 
         <label class="sr-only" for="input">Flashcard fronts and backs</label>
-        <textarea id="input" class="card-input" rows="12" spellcheck="false" placeholder="6 x 7, 42&#10;6 x 7  42&#10;6 x 7  42&#10"></textarea>
+        <textarea id="input" class="card-input" rows="12" spellcheck="false" placeholder="6 x 7, 42"></textarea>
         <div class="input-meta">
           <span id="parse-feedback">Each line becomes one card.</span>
           <strong id="card-count-inline">0 cards</strong>
         </div>
 
         <div class="deck-fields">
-          <div class="field">
+          <div class="field" id="deck-label-field">
             <label for="deck-label">Deck label <span>printed on every side</span></label>
             <input id="deck-label" type="text" maxlength="60" value="" placeholder="lable that goes on top corner of deck">
           </div>
@@ -120,6 +120,10 @@
         </div>
 
         <div class="toggle-list">
+          <label class="toggle-row" for="show-deck-label">
+            <span><strong>Deck label</strong><small>Show a label on every card</small></span>
+            <input id="show-deck-label" class="switch" type="checkbox" checked>
+          </label>
           <label class="toggle-row" for="show-numbers">
             <span><strong>Card numbers</strong><small>Keep every card easy to track</small></span>
             <input id="show-numbers" class="switch" type="checkbox" checked>
@@ -158,6 +162,10 @@
 
         <div class="export-actions">
           <p class="auto-pdf-note">Your PDF updates automatically as you edit.</p>
+          <button id="print-btn" class="button button-primary" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>
+            Print PDF
+          </button>
           <button id="download-btn" class="button button-secondary" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>
             Download PDF
