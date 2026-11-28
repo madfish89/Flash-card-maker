@@ -10,6 +10,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
+  const CARD_ASPECT_RATIO = 1.4;
+
   function parseDeck(text) {
     const cards = [];
     const skippedLines = [];
@@ -69,7 +71,6 @@
     const mirrored = [];
     for (let start = 0; start < slots.length; start += columns) {
       const row = slots.slice(start, start + columns);
-      while (row.length < columns) row.push(null);
       mirrored.push(...row.reverse());
     }
     return mirrored;
@@ -84,6 +85,60 @@
       groups.push(items.slice(start, start + size));
     }
     return groups;
+  }
+
+  function getGridLayout(capacity) {
+    assertPositiveInteger(capacity, "capacity");
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const marginX = 10;
+    const marginY = 10;
+    const gap = 5;
+    const availableWidth = pageWidth - marginX * 2;
+    const availableHeight = pageHeight - marginY * 2;
+    let best = null;
+
+    for (let columns = Math.min(2, capacity); columns <= capacity; columns += 1) {
+      const rows = Math.ceil(capacity / columns);
+      const maxWidth = (availableWidth - gap * (columns - 1)) / columns;
+      const maxHeight = (availableHeight - gap * (rows - 1)) / rows;
+      const width = Math.min(maxWidth, maxHeight * CARD_ASPECT_RATIO);
+
+      if (!best || width > best.width) {
+        best = { columns, rows, width, height: width / CARD_ASPECT_RATIO };
+      }
+    }
+
+    return { ...best, pageWidth, pageHeight, marginX, marginY, gap, availableWidth, availableHeight };
+  }
+
+  function getGridColumns(capacity) {
+    return getGridLayout(capacity).columns;
+  }
+
+  function getPageGeometry(capacity) {
+    const layout = getGridLayout(capacity);
+    const { columns, rows, width, height, marginX, marginY, gap, availableWidth, availableHeight } = layout;
+    const gridHeight = rows * height + (rows - 1) * gap;
+    const startY = marginY + (availableHeight - gridHeight) / 2;
+    const positions = [];
+
+    for (let row = 0; row < rows; row += 1) {
+      const itemsInRow = Math.min(columns, capacity - row * columns);
+      const rowWidth = itemsInRow * width + (itemsInRow - 1) * gap;
+      const startX = marginX + (availableWidth - rowWidth) / 2;
+
+      for (let column = 0; column < itemsInRow; column += 1) {
+        positions.push({
+          x: startX + column * (width + gap),
+          y: startY + row * (height + gap),
+          width,
+          height,
+        });
+      }
+    }
+
+    return positions;
   }
 
   function getPrintSummary(cardCount, cardsPerPage) {
@@ -111,8 +166,11 @@
   }
 
   return {
+    CARD_ASPECT_RATIO,
     chunk,
     createPageSlots,
+    getGridColumns,
+    getPageGeometry,
     getPrintSummary,
     mirrorSlots,
     parseDeck,

@@ -15,6 +15,30 @@
   color-scheme: light;
 }
 
+@font-face {
+  font-family: "Roboto";
+  src: url("assets/fonts/Roboto-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Open Sans";
+  src: url("assets/fonts/OpenSans-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lora";
+  src: url("assets/fonts/Lora-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -916,7 +940,8 @@ svg {
 
 .flip-card {
   position: relative;
-  height: 245px;
+  height: auto;
+  aspect-ratio: 7 / 5;
   padding: 0;
   border: 0;
   border-radius: 17px;
@@ -924,7 +949,7 @@ svg {
   color: inherit;
   perspective: 1200px;
   text-align: left;
-  transition: height 200ms ease, transform 200ms ease;
+  transition: transform 200ms ease;
 }
 
 .flip-card:hover {
@@ -996,7 +1021,7 @@ svg {
   padding: 15px 0;
   font-family: var(--display);
   font-size: clamp(18px, 2vw, 25px);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.22;
   overflow-wrap: anywhere;

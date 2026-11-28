@@ -14,7 +14,7 @@ Then visit `http://localhost:8765`.
 
 An internet connection is required to load jsPDF from its CDN. The optional Google Fonts fall back to system fonts if unavailable. Card content and settings stay in the browser; nothing is uploaded.
 
-When deploying changed assets to GitHub Pages, bump the `v` query value on `styles.css`, `flashcard-utils.js`, and `script.js` in `index.html`. This prevents an old cached script from being paired with new HTML.
+When deploying changed assets to GitHub Pages, bump the `v` query value on `styles.css`, `font-data.js`, `flashcard-utils.js`, and `script.js` in `index.html`. This prevents an old cached script from being paired with new HTML.
 
 ## Enter cards
 
@@ -33,10 +33,10 @@ Enter one card per line, with the front first. Separate the front and back using
 
 - **Deck label:** Enabled by default. Turn off the toggle to hide the input and omit the label from previews and PDFs. The saved text returns when you turn it back on.
 - **PDF filename:** A safe `.pdf` filename is created automatically.
-- **Cards per page:** Choose 4–20 cards in steps of two. The control shows the printed card dimensions in millimeters, and the preview cards resize live.
-- **Text size:** Drag the 14–40 pt slider and watch the preview update live. This is the preferred PDF size; long text automatically shrinks to fit. Extremely long text is shortened only as a last resort and produces a warning.
+- **Cards per page:** Choose 4–20 cards in steps of two. The grid uses adaptive columns and centered incomplete rows while every card keeps the same 7:5 width-to-height ratio. The control shows the printed dimensions in millimeters.
+- **Text size:** Drag the 8–72 pt slider and watch the preview update live. This is the preferred PDF size; long text automatically shrinks to fit. Extremely long text is shortened only as a last resort and produces a warning.
 - **Cards:** Always white with black text, labels, numbers, and cutting guides. There are no card themes or accent colors.
-- **PDF font:** Helvetica, Times, or Courier.
+- **PDF font:** Helvetica, Times, Courier, Roboto, Open Sans, or Lora. Roboto, Open Sans, and Lora are embedded locally in the preview and PDF; their OFL licenses are included in `assets/fonts`.
 - **Card numbers:** Optionally print the deck-wide card number on both sides.
 - **Front / back labels:** Off by default. Enable the toggle to print `FRONT` or `BACK` on each card.
 - **Cutting guides:** Show solid card borders and dashed borders around unused slots.
@@ -76,4 +76,4 @@ Run the parser, filename, page-count, and duplex-slot tests with Node:
 node --test tests/flashcard-utils.test.js
 ```
 
-The slot test covers every deck size from 1–43 cards at every supported page capacity, including occupied and blank positions.
+The slot test covers every deck size from 1–43 cards at every supported page capacity, including occupied and blank positions. Geometry tests verify the fixed 7:5 card ratio, centered incomplete rows, page bounds, and mirrored duplex positions.

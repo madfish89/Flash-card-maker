@@ -3,7 +3,6 @@
 const STORAGE_KEY = "flashcard-studio-v2";
 const PREVIEW_LIMIT = 60;
 const DEFAULT_INPUT = '';
-const EXAMPLE_INPUT = "6 x 7, 42";
 
 const DEFAULT_SETTINGS = Object.freeze({
   cardsPerPage: 8,
@@ -20,6 +19,15 @@ const CARD_STYLE = Object.freeze({
   ink: "#000000",
   muted: "#000000",
   guide: "#000000",
+});
+
+const FONT_FAMILIES = Object.freeze({
+  helvetica: { css: "Helvetica, Arial, sans-serif" },
+  times: { css: '"Times New Roman", Times, serif' },
+  courier: { css: '"Courier New", Courier, monospace' },
+  roboto: { css: 'Roboto, Arial, sans-serif', file: "Roboto-Bold.ttf" },
+  "open-sans": { css: '"Open Sans", Arial, sans-serif', file: "OpenSans-Bold.ttf" },
+  lora: { css: 'Lora, Georgia, serif', file: "Lora-Bold.ttf" },
 });
 
 let currentDoc = null;
@@ -55,12 +63,12 @@ function restoreWorkspace() {
       ? String(savedCapacity)
       : String(DEFAULT_SETTINGS.cardsPerPage);
 
-  byId("font-family").value = ["helvetica", "times", "courier"].includes(settings.fontFamily)
+  byId("font-family").value = Object.hasOwn(FONT_FAMILIES, settings.fontFamily)
     ? settings.fontFamily
     : DEFAULT_SETTINGS.fontFamily;
   const savedTextSize = Number(settings.textSize);
   byId("text-size").value = String(
-    Number.isInteger(savedTextSize) && savedTextSize >= 14 && savedTextSize <= 40
+    Number.isInteger(savedTextSize) && savedTextSize >= 8 && savedTextSize <= 72
       ? savedTextSize
       : DEFAULT_SETTINGS.textSize,
   );
@@ -218,6 +226,7 @@ function createCardFace(side, text, number, settings) {
   );
 
   const body = makeElement("span", "preview-card-text", text);
+  body.style.fontFamily = FONT_FAMILIES[settings.fontFamily].css;
   body.style.fontSize = `${settings.textSize}px`;
 
   const bottomLine = makeElement("span", "card-bottomline");
@@ -247,7 +256,6 @@ function createPreviewCard(pair, index, settings) {
   card.dataset.number = String(index + 1);
   card.dataset.front = pair.front;
   card.dataset.back = pair.back;
-  card.style.height = `${clamp(178, 370 - (settings.cardsPerPage - 4) * 12, 370)}px`;
 
   const inner = makeElement("span", "flip-card-inner");
   inner.append(
@@ -308,9 +316,10 @@ function renderPreview(cards) {
 
 function fitPagePreviewText(body, preferredSize) {
   let size = preferredSize;
+  const availableHeight = body.clientHeight * 0.88;
   body.style.fontSize = `${size}px`;
   body.style.fontSize = `${size}cqw`;
-  while (body.scrollHeight > body.clientHeight + 0.5 && size > 0.4) {
+  while (body.scrollHeight > availableHeight && size > 0.4) {
     size = Math.max(0.4, size - 0.05);
     body.style.fontSize = `${size}cqw`;
   }
@@ -356,16 +365,11 @@ function renderPagePreview(cards) {
   canvas.setAttribute("aria-label", `A4 ${previewSide} page preview for sheet ${previewSheetIndex + 1}`);
 
   const frontSlots = window.FlashcardUtils.createPageSlots(cards, previewSheetIndex, settings.cardsPerPage);
-  const slots = previewSide === "back" ? window.FlashcardUtils.mirrorSlots(frontSlots, 2) : frontSlots;
+  const slots = previewSide === "back" ? window.FlashcardUtils.mirrorSlots(frontSlots, window.FlashcardUtils.getGridColumns(settings.cardsPerPage)) : frontSlots;
   const positions = getPageGeometry(settings.cardsPerPage);
   const theme = CARD_STYLE;
   const fragment = document.createDocumentFragment();
   const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
-  const fontFamilies = {
-    helvetica: "Helvetica, Arial, sans-serif",
-    times: '"Times New Roman", Times, serif',
-    courier: '"Courier New", Courier, monospace',
-  };
 
   slots.forEach((slot, index) => {
     const position = positions[index];
@@ -405,7 +409,7 @@ function renderPagePreview(cards) {
     header.append(deckLabel, number);
 
     const body = makeElement("div", "page-card-body", slot.card[previewSide]);
-    body.style.fontFamily = fontFamilies[settings.fontFamily];
+    body.style.fontFamily = FONT_FAMILIES[settings.fontFamily].css;
     body.dataset.preferredSize = String(pointsToCqw(settings.textSize));
 
     cell.append(header, body);
@@ -430,6 +434,12 @@ function refreshPagePreview() {
   renderPagePreview(cards);
 }
 
+function refreshPreviews() {
+  const { cards } = window.FlashcardUtils.parseDeck(byId("input").value);
+  renderPreview(cards);
+  renderPagePreview(cards);
+}
+
 function updateWorkspace() {
   const { cards, skippedLines } = window.FlashcardUtils.parseDeck(byId("input").value);
   updateRange();
@@ -444,19 +454,6 @@ function updateWorkspace() {
 function handleWorkspaceEdit() {
   invalidatePDF();
   updateWorkspace();
-}
-
-function loadSample() {
-  const existing = byId("input").value.trim();
-  if (existing && existing !== EXAMPLE_INPUT && !window.confirm("Replace your current cards with the sample deck?")) {
-    return;
-  }
-
-  byId("input").value = EXAMPLE_INPUT;
-  byId("deck-label").value = "Biology · Unit 1";
-  byId("pdf-filename").value = "biology-unit-1";
-  handleWorkspaceEdit();
-  byId("input").focus();
 }
 
 function clearAll() {
@@ -596,22 +593,7 @@ function drawCard(doc, slot, position, side, settings) {
 }
 
 function getPageGeometry(cardsPerPage) {
-  const columns = 2;
-  const rows = cardsPerPage / columns;
-  const pageWidth = 210;
-  const pageHeight = 297;
-  const marginX = 10;
-  const marginY = 10;
-  const gap = 5;
-  const width = (pageWidth - marginX * 2 - gap * (columns - 1)) / columns;
-  const height = (pageHeight - marginY * 2 - gap * (rows - 1)) / rows;
-
-  return Array.from({ length: cardsPerPage }, (_, index) => ({
-    x: marginX + (index % columns) * (width + gap),
-    y: marginY + Math.floor(index / columns) * (height + gap),
-    width,
-    height,
-  }));
+  return window.FlashcardUtils.getPageGeometry(cardsPerPage);
 }
 
 function addFlashcardPage(doc, slots, side, settings) {
@@ -624,6 +606,16 @@ function addFlashcardPage(doc, slots, side, settings) {
   });
 
   return shortenedCards;
+}
+
+function registerPDFFont(doc, fontFamily) {
+  const font = FONT_FAMILIES[fontFamily];
+  if (!font.file) return;
+
+  const data = window.FLASHCARD_FONT_DATA?.[fontFamily];
+  if (!data) throw new Error(`The ${fontFamily} font data did not load.`);
+  doc.addFileToVFS(font.file, data);
+  doc.addFont(font.file, fontFamily, "bold");
 }
 
 function createPDF() {
@@ -649,6 +641,7 @@ function createPDF() {
     const settings = getSettings();
     const summary = window.FlashcardUtils.getPrintSummary(cards.length, settings.cardsPerPage);
     const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    registerPDFFont(doc, settings.fontFamily);
     const filename = window.FlashcardUtils.sanitizeFilename(byId("pdf-filename").value);
 
     doc.deletePage(1);
@@ -661,7 +654,7 @@ function createPDF() {
     let shortenedCards = 0;
     for (let pageIndex = 0; pageIndex < summary.sheets; pageIndex += 1) {
       const frontSlots = window.FlashcardUtils.createPageSlots(cards, pageIndex, settings.cardsPerPage);
-      const backSlots = window.FlashcardUtils.mirrorSlots(frontSlots, 2);
+      const backSlots = window.FlashcardUtils.mirrorSlots(frontSlots, window.FlashcardUtils.getGridColumns(settings.cardsPerPage));
       shortenedCards += addFlashcardPage(doc, frontSlots, "front", settings);
       addFlashcardPage(doc, backSlots, "back", settings);
     }
@@ -731,8 +724,16 @@ function bindEvents() {
   ["input", "deck-label", "pdf-filename", "cards-per-page", "text-size"].forEach((id) => {
     byId(id).addEventListener("input", handleWorkspaceEdit);
   });
-  ["font-family", "show-deck-label", "show-numbers", "show-side-labels", "cut-guides"].forEach((id) => {
+  ["show-deck-label", "show-numbers", "show-side-labels", "cut-guides"].forEach((id) => {
     byId(id).addEventListener("change", handleWorkspaceEdit);
+  });
+
+  byId("font-family").addEventListener("change", () => {
+    handleWorkspaceEdit();
+    if (document.fonts) {
+      const font = FONT_FAMILIES[byId("font-family").value];
+      document.fonts.load(`700 16px ${font.css}`).then(refreshPreviews).catch(() => {});
+    }
   });
 
   byId("preview-front").addEventListener("click", () => {
@@ -750,7 +751,6 @@ function bindEvents() {
 
   byId("print-btn").addEventListener("click", printPDF);
   byId("download-btn").addEventListener("click", downloadPDF);
-  byId("load-sample").addEventListener("click", loadSample);
   byId("clear-all").addEventListener("click", clearAll);
   byId("reset-style").addEventListener("click", resetStyle);
   byId("flip-all").addEventListener("click", flipAllCards);
@@ -767,6 +767,7 @@ function init() {
   restoreWorkspace();
   bindEvents();
   updateWorkspace();
+  if (document.fonts) document.fonts.ready.then(refreshPreviews);
 }
 
 document.addEventListener("DOMContentLoaded", init);

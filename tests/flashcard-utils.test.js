@@ -2,8 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
+  CARD_ASPECT_RATIO,
   chunk,
   createPageSlots,
+  getGridColumns,
+  getPageGeometry,
   getPrintSummary,
   mirrorSlots,
   parseDeck,
@@ -78,11 +81,14 @@ test("every occupied and blank slot maps to its mirrored column for odd and even
       const cards = Array.from({ length: count }, (_, index) => ({ front: `F${index}`, back: `B${index}` }));
       for (let pageIndex = 0; pageIndex < Math.ceil(count / capacity); pageIndex += 1) {
         const fronts = createPageSlots(cards, pageIndex, capacity);
-        const backs = mirrorSlots(fronts);
+        const columns = getGridColumns(capacity);
+        const backs = mirrorSlots(fronts, columns);
         assert.equal(backs.length, capacity);
 
         fronts.forEach((slot, index) => {
-          const mirroredIndex = index % 2 === 0 ? index + 1 : index - 1;
+          const rowStart = Math.floor(index / columns) * columns;
+          const rowLength = Math.min(columns, capacity - rowStart);
+          const mirroredIndex = rowStart + rowLength - 1 - (index - rowStart);
           assert.strictEqual(
             backs[mirroredIndex],
             slot,
@@ -90,6 +96,37 @@ test("every occupied and blank slot maps to its mirrored column for odd and even
           );
         });
       }
+    }
+  }
+});
+
+test("mirrorSlots preserves partial rows in adaptive grids", () => {
+  const slots = [1, 2, 3, 4, 5].map((number) => ({ number }));
+  assert.deepEqual(mirrorSlots(slots, 3).map((slot) => slot.number), [3, 2, 1, 5, 4]);
+});
+
+test("every capacity keeps the same card ratio and centered mirrored rows", () => {
+  for (const capacity of [4, 6, 8, 10, 12, 14, 16, 18, 20]) {
+    const positions = getPageGeometry(capacity);
+    const columns = getGridColumns(capacity);
+    assert.equal(positions.length, capacity);
+
+    positions.forEach((position) => {
+      assert.ok(Math.abs(position.width / position.height - CARD_ASPECT_RATIO) < 1e-9);
+      assert.ok(position.x >= 10 && position.x + position.width <= 200);
+      assert.ok(position.y >= 10 && position.y + position.height <= 287);
+    });
+
+    for (let rowStart = 0; rowStart < capacity; rowStart += columns) {
+      const row = positions.slice(rowStart, rowStart + columns);
+      const leftMargin = row[0].x - 10;
+      const rightMargin = 200 - (row.at(-1).x + row.at(-1).width);
+      assert.ok(Math.abs(leftMargin - rightMargin) < 1e-9);
+
+      row.forEach((position, column) => {
+        const mirrored = row[row.length - 1 - column];
+        assert.ok(Math.abs(position.x + mirrored.x + position.width - 210) < 1e-9);
+      });
     }
   }
 });

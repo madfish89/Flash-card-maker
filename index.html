@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261127-1">
+  <link rel="stylesheet" href="styles.css?v=20261127-2">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -28,7 +28,6 @@
             <h2 id="editor-title">Your cards</h2>
           </div>
           <div class="heading-actions">
-            <button class="text-button" id="load-sample" type="button">Load sample</button>
             <button class="text-button danger-text" id="clear-all" type="button">Clear</button>
           </div>
         </div>
@@ -103,6 +102,9 @@
               <option value="helvetica">Helvetica</option>
               <option value="times">Times</option>
               <option value="courier">Courier</option>
+              <option value="roboto">Roboto</option>
+              <option value="open-sans">Open Sans</option>
+              <option value="lora">Lora</option>
             </select>
           </div>
         </div>
@@ -112,8 +114,8 @@
             <label for="text-size">Text size</label>
             <output id="text-size-value" for="text-size">24 pt</output>
           </div>
-          <input class="range-input" type="range" id="text-size" min="14" max="40" step="1" value="24">
-          <div class="range-labels"><span>14 pt</span><span>Auto-shrinks to fit</span></div>
+          <input class="range-input" type="range" id="text-size" min="8" max="72" step="1" value="24">
+          <div class="range-labels"><span>8 pt</span><span>72 pt · Auto-shrinks to fit</span></div>
         </div>
 
         <div class="toggle-list">
@@ -173,7 +175,8 @@
 
   <footer class="site-footer">Made for mom</footer>
 
-  <script src="flashcard-utils.js?v=20261127-1"></script>
-  <script src="script.js?v=20261127-1"></script>
+  <script src="font-data.js?v=20261127-2"></script>
+  <script src="flashcard-utils.js?v=20261127-2"></script>
+  <script src="script.js?v=20261127-2"></script>
 </body>
 </html>
