@@ -7,8 +7,6 @@ const EXAMPLE_INPUT = "6 x 7, 42";
 
 const DEFAULT_SETTINGS = Object.freeze({
   cardsPerPage: 8,
-  theme: "paper",
-  accent: "#fffff",
   fontFamily: "helvetica",
   textSize: 24,
   showDeckLabel: true,
@@ -17,34 +15,13 @@ const DEFAULT_SETTINGS = Object.freeze({
   cutGuides: true,
 });
 
-const THEMES = Object.freeze({
-  paper: {
-    background: "#fffefb",
-    ink: "#18221c",
-    muted: "#69726b",
-    guide: "#b9beb7",
-  },
-  midnight: {
-    background: "#18263d",
-    ink: "#f7f8fc",
-    muted: "#bdc7d9",
-    guide: "#71809a",
-  },
-  botanical: {
-    background: "#eaf4e9",
-    ink: "#24422e",
-    muted: "#65796a",
-    guide: "#9fb2a2",
-  },
-  candy: {
-    background: "#fff0f5",
-    ink: "#55233a",
-    muted: "#936d7c",
-    guide: "#d5adb9",
-  },
+const CARD_STYLE = Object.freeze({
+  background: "#ffffff",
+  ink: "#000000",
+  muted: "#000000",
+  guide: "#000000",
 });
 
-let selectedTheme = DEFAULT_SETTINGS.theme;
 let currentDoc = null;
 let pdfDirty = false;
 let previewSide = "front";
@@ -78,10 +55,6 @@ function restoreWorkspace() {
       ? String(savedCapacity)
       : String(DEFAULT_SETTINGS.cardsPerPage);
 
-  selectedTheme = Object.hasOwn(THEMES, settings.theme) ? settings.theme : DEFAULT_SETTINGS.theme;
-  byId("accent-color").value = /^#[0-9a-f]{6}$/i.test(settings.accent)
-    ? settings.accent
-    : DEFAULT_SETTINGS.accent;
   byId("font-family").value = ["helvetica", "times", "courier"].includes(settings.fontFamily)
     ? settings.fontFamily
     : DEFAULT_SETTINGS.fontFamily;
@@ -108,8 +81,6 @@ function restoreWorkspace() {
 function getSettings() {
   return {
     cardsPerPage: Number.parseInt(byId("cards-per-page").value, 10),
-    theme: selectedTheme,
-    accent: byId("accent-color").value,
     fontFamily: byId("font-family").value,
     textSize: Number.parseInt(byId("text-size").value, 10),
     showDeckLabel: byId("show-deck-label").checked,
@@ -192,15 +163,6 @@ function updateRange() {
   byId("card-dimensions").textContent = `${Math.round(card.width)} × ${Math.round(card.height)} mm`;
 }
 
-function updateThemeControls() {
-  document.documentElement.style.setProperty("--accent", getSettings().accent);
-  byId("accent-value").textContent = getSettings().accent.toUpperCase();
-
-  document.querySelectorAll(".theme-option").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.theme === selectedTheme));
-  });
-}
-
 function updateDeckLabelVisibility() {
   const field = byId("deck-label-field");
   const showLabel = byId("show-deck-label").checked;
@@ -241,12 +203,12 @@ function makeElement(tag, className, text) {
 }
 
 function createCardFace(side, text, number, settings) {
-  const theme = THEMES[settings.theme];
+  const theme = CARD_STYLE;
   const face = makeElement("span", `card-face card-${side}`);
   face.style.setProperty("--card-bg", theme.background);
   face.style.setProperty("--card-ink", theme.ink);
   face.style.setProperty("--card-muted", theme.muted);
-  face.style.setProperty("--card-accent", settings.accent);
+  face.style.setProperty("--card-accent", theme.ink);
 
   const topLine = makeElement("span", "card-topline");
   const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
@@ -396,7 +358,7 @@ function renderPagePreview(cards) {
   const frontSlots = window.FlashcardUtils.createPageSlots(cards, previewSheetIndex, settings.cardsPerPage);
   const slots = previewSide === "back" ? window.FlashcardUtils.mirrorSlots(frontSlots, 2) : frontSlots;
   const positions = getPageGeometry(settings.cardsPerPage);
-  const theme = THEMES[settings.theme];
+  const theme = CARD_STYLE;
   const fragment = document.createDocumentFragment();
   const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
   const fontFamilies = {
@@ -433,7 +395,7 @@ function renderPagePreview(cards) {
     header.style.fontSize = `${labelSize}cqw`;
 
     const deckLabel = makeElement("span", "page-card-deck", label);
-    deckLabel.style.color = settings.accent;
+    deckLabel.style.color = theme.ink;
     const number = makeElement(
       "span",
       "page-card-number",
@@ -471,7 +433,6 @@ function refreshPagePreview() {
 function updateWorkspace() {
   const { cards, skippedLines } = window.FlashcardUtils.parseDeck(byId("input").value);
   updateRange();
-  updateThemeControls();
   updateDeckLabelVisibility();
   updateSummary(cards, skippedLines);
   renderPreview(cards);
@@ -506,9 +467,7 @@ function clearAll() {
 }
 
 function resetStyle() {
-  selectedTheme = DEFAULT_SETTINGS.theme;
   byId("cards-per-page").value = String(DEFAULT_SETTINGS.cardsPerPage);
-  byId("accent-color").value = DEFAULT_SETTINGS.accent;
   byId("font-family").value = DEFAULT_SETTINGS.fontFamily;
   byId("text-size").value = String(DEFAULT_SETTINGS.textSize);
   byId("show-deck-label").checked = DEFAULT_SETTINGS.showDeckLabel;
@@ -565,14 +524,13 @@ function fitCardText(doc, text, maxWidth, availableHeight, preferredSize) {
 
 function drawCard(doc, slot, position, side, settings) {
   const { x, y, width, height } = position;
-  const theme = THEMES[settings.theme];
-  const accent = hexToRgb(settings.accent);
+  const theme = CARD_STYLE;
 
   doc.setFillColor(...hexToRgb(slot ? theme.background : "#ffffff"));
 
   if (slot || settings.cutGuides) {
     if (settings.cutGuides) {
-      doc.setDrawColor(...hexToRgb(slot ? theme.guide : "#c5c9c3"));
+      doc.setDrawColor(...hexToRgb(slot ? theme.guide : "#000000"));
       doc.setLineWidth(0.2);
       if (!slot && typeof doc.setLineDashPattern === "function") {
         doc.setLineDashPattern([1.5, 1.5], 0);
@@ -590,7 +548,7 @@ function drawCard(doc, slot, position, side, settings) {
   const labelFontSize = clamp(6, height * 0.16, 9);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(labelFontSize);
-  doc.setTextColor(...accent);
+  doc.setTextColor(...hexToRgb(theme.ink));
 
   const label = settings.showDeckLabel ? byId("deck-label").value.trim() : "";
   const numberText = settings.showNumbers ? `#${slot.number}` : "";
@@ -770,18 +728,11 @@ function flipAllCards() {
 }
 
 function bindEvents() {
-  ["input", "deck-label", "pdf-filename", "cards-per-page", "accent-color", "text-size"].forEach((id) => {
+  ["input", "deck-label", "pdf-filename", "cards-per-page", "text-size"].forEach((id) => {
     byId(id).addEventListener("input", handleWorkspaceEdit);
   });
   ["font-family", "show-deck-label", "show-numbers", "show-side-labels", "cut-guides"].forEach((id) => {
     byId(id).addEventListener("change", handleWorkspaceEdit);
-  });
-
-  document.querySelectorAll(".theme-option").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedTheme = button.dataset.theme;
-      handleWorkspaceEdit();
-    });
   });
 
   byId("preview-front").addEventListener("click", () => {

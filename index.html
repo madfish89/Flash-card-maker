@@ -57,6 +57,28 @@
         </div>
       </section>
 
+      <section class="panel page-preview-section" aria-labelledby="page-preview-title">
+        <div class="page-preview-header">
+          <div>
+            <p class="section-kicker">PRINT PREVIEW</p>
+            <h2 id="page-preview-title">Full-page PDF preview</h2>
+          </div>
+          <div class="page-side-tabs" role="group" aria-label="Preview page side">
+            <button id="preview-front" type="button" aria-pressed="true">Front</button>
+            <button id="preview-back" type="button" aria-pressed="false">Back</button>
+          </div>
+        </div>
+        <div class="page-preview-meta">
+          <label for="preview-sheet">Sheet</label>
+          <select id="preview-sheet" aria-label="Sheet to preview"></select>
+          <span id="preview-page-info">PDF page 1</span>
+        </div>
+        <div class="paper-preview-frame">
+          <div id="page-preview-canvas" class="page-preview-canvas"></div>
+        </div>
+        <p class="page-preview-note">Scaled A4 · Front and back use the same print layout</p>
+      </section>
+
       <aside class="panel settings-panel" aria-labelledby="settings-title">
         <div class="section-heading compact-heading">
           <div>
@@ -74,32 +96,7 @@
           <div class="range-labels"><span>Larger cards · 4</span><span>Smaller cards · 20</span></div>
         </div>
  
-        <fieldset class="setting-block theme-fieldset">
-          <legend>Card theme</legend>
-          <div class="theme-grid" id="theme-options">
-            <button class="theme-option" type="button" data-theme="paper" aria-pressed="true">
-              <span class="theme-swatch swatch-paper" aria-hidden="true"><i></i><b></b></span><p style="color: black;">Paper</p>
-            </button>
-            <button class="theme-option" type="button" data-theme="midnight" aria-pressed="false">
-              <span class="theme-swatch swatch-midnight" aria-hidden="true"><i></i><b></b></span>Midnight
-            </button>
-            <button class="theme-option" type="button" data-theme="botanical" aria-pressed="false">
-              <span class="theme-swatch swatch-botanical" aria-hidden="true"><i></i><b></b></span>Botanical
-            </button>
-            <button class="theme-option" type="button" data-theme="candy" aria-pressed="false">
-              <span class="theme-swatch swatch-candy" aria-hidden="true"><i></i><b></b></span>Candy
-            </button>
-          </div>
-        </fieldset>
-
-        <div class="setting-row split-settings">
-          <div class="field color-field">
-            <label for="accent-color">Accent</label>
-            <div class="color-input-wrap">
-              <input id="accent-color" type="color" value="#fffff" aria-label="Accent color">
-              <span id="accent-value">#fffff</span>
-            </div>
-          </div>
+        <div class="setting-block">
           <div class="field">
             <label for="font-family">PDF font</label>
             <select id="font-family">
@@ -137,28 +134,6 @@
             <input id="cut-guides" class="switch" type="checkbox" checked>
           </label>
         </div>
-
-        <section class="page-preview" aria-labelledby="page-preview-title">
-          <div class="page-preview-header">
-            <div>
-              <p class="section-kicker">PRINT PREVIEW</p>
-              <h3 id="page-preview-title">Full page</h3>
-            </div>
-            <div class="page-side-tabs" role="group" aria-label="Preview page side">
-              <button id="preview-front" type="button" aria-pressed="true">Front</button>
-              <button id="preview-back" type="button" aria-pressed="false">Back</button>
-            </div>
-          </div>
-          <div class="page-preview-meta">
-            <label for="preview-sheet">Sheet</label>
-            <select id="preview-sheet" aria-label="Sheet to preview"></select>
-            <span id="preview-page-info">PDF page 1</span>
-          </div>
-          <div class="paper-preview-frame">
-            <div id="page-preview-canvas" class="page-preview-canvas"></div>
-          </div>
-          <p class="page-preview-note">Scaled A4 · Front and back use the same print layout</p>
-        </section>
 
         <div class="export-actions">
           <p class="auto-pdf-note">Your PDF updates automatically as you edit.</p>

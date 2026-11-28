@@ -33,13 +33,12 @@ Enter one card per line, with the front first. Separate the front and back using
 - **PDF filename:** A safe `.pdf` filename is created automatically.
 - **Cards per page:** Choose 4–20 cards in steps of two. The control shows the printed card dimensions in millimeters, and the preview cards resize live.
 - **Text size:** Drag the 14–40 pt slider and watch the preview update live. This is the preferred PDF size; long text automatically shrinks to fit. Extremely long text is shortened only as a last resort and produces a warning.
-- **Theme:** Paper, Midnight, Botanical, or Candy. Paper is the most ink-efficient.
-- **Accent:** Choose the color used for the deck label and interface details.
+- **Cards:** Always white with black text, labels, numbers, and cutting guides. There are no card themes or accent colors.
 - **PDF font:** Helvetica, Times, or Courier.
 - **Card numbers:** Optionally print the deck-wide card number on both sides.
 - **Front / back labels:** Off by default. Enable the toggle to print `FRONT` or `BACK` on each card.
 - **Cutting guides:** Show solid card borders and dashed borders around unused slots.
-- **Full-page preview:** Below the print controls, view a scaled A4 sheet. Switch between its front and mirrored back, or select another sheet in a multi-sheet deck.
+- **Full-page preview:** Below the editor, view a large scaled A4 sheet in its own panel. Switch between its front and mirrored back, or select another sheet in a multi-sheet deck.
 
 The editor, deck details, and settings are saved in browser local storage. **Reset** restores the print styling without deleting cards. **Clear** removes the cards after confirmation.
 
